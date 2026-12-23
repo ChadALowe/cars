@@ -451,6 +451,9 @@
       <calmFrom>6</calmFrom><calmTo>18</calmTo>
       <!-- once a wheel slips this many times more than is best for grip, the engine may use only this share -->
       <spinFrom>1.6</spinFrom><spinTo>3.2</spinTo><pullAidSpinning>0.86</pullAidSpinning>
+      <!-- without aids, rear-wheel drive only: the gas pedal on a screen is all or nothing as well. The most the engine may pull, as a share of the
+           tyres' grip: at a start on the road, and from half as much again of this speed in m/s or on grass -->
+      <burnout>1.6</burnout><pullWithoutAids>0.9</pullWithoutAids><burnoutBelow>11</burnoutBelow>
       <pullAidBelow>40</pullAidBelow>
     </tyres>
 

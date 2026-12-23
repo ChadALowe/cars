@@ -427,12 +427,12 @@ class Shell:
     # build -------------------------------------------------------------------
     @staticmethod
     def inset(flat, d):
-        """A closed flat outline drawn d further in; what would cross over itself at the corners is left out."""
-        p = spaced(flat, max(2.0, d / 4), True)
+        """A closed flat outline drawn d further in (out if negative); what would cross over itself at the corners is left out."""
+        p = spaced(flat, max(2.0, abs(d) / 4), True)
         t = np.roll(p, -1, 0) - np.roll(p, 1, 0)
         n = np.c_[-t[:, 1], t[:, 0]] / np.linalg.norm(t, axis=1, keepdims=True) * np.sign(area(p))
         q = p + n * d
-        return clean(q[distance(p, q) > d * 0.985], 3)
+        return clean(q[distance(p, q) > abs(d) * 0.985], 3)
 
     def smaller(self, proj, loop, d):
         return proj.lift(self.even(self.inset(proj.flat(loop), d), True))

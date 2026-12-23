@@ -245,6 +245,9 @@ class Car {
           if (!w.front) most *= 1 - smoothstep(rad(T.calmFrom), rad(T.calmTo), crooked);      // the gas comes back once the tail is in line again
           torque = clamp(torque, -most, most);
         }
+      } else if (w.driven && !w.front) {                       // burnouts and power slides yes, but no endless wheelspin on a straight
+        const most = grip * R * lerp(T.burnout, T.pullWithoutAids, g.kind === ASPHALT ? smoothstep(T.burnoutBelow, T.burnoutBelow * 1.5, Math.abs(along)) : 1);
+        torque = clamp(torque, -most, most);
       }
       // solve the wheel's speed together with the tyre's grip on it, which stays stable however stiff the tyre is
       const stiff = per * R / (pace * T.peakSlip), firm = 1 + dt * R * stiff / inertia;

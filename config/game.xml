@@ -430,7 +430,7 @@
 
   <!-- what the player can change, and how the game starts out -->
   <choices>
-    <car>crx</car>
+    <car>supra</car>
     <units>kmh</units>
     <gears>automatic</gears>
     <steering>wheel</steering>

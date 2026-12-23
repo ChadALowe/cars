@@ -29,9 +29,11 @@ class Interior(Shared):
     def liner(self):
         """Inside faces of every panel and window frame."""
         m, sc, sh, d, L = self.m, self.sc, self.sh, self.k("liner"), self.sh.loops
+        # the lining of pillars and roof lies over the edges of its neighbours, so that no paint shows between them
+        pillars, roof = (proj.lift(sh.inset(proj.flat(L[k]), -self.k("linerOverlap"))) for proj, k in ((sh.flank, "side"), (sh.top, "roof")))
         for name, proj, loop, holes, deep, mat, both in (
-                ("Door", sh.flank, L["door"], (), d, "cabin", True), ("Side", sh.flank, L["side"], (), d, "cabin", True), ("Sill", sh.flank, L["sill"], (L["intake"],), d, "cabin", True), ("SideFrame", sh.flank, L["window"], (L["door_pane"], L["quarter_pane"]), 13, "cabin", True),
-                ("Roof", sh.top, L["roof"], (), d, "headliner", False), ("Hatch", sh.hatch, L["hatch"], (L["glass"],), d, "cabin", False),
+                ("Door", sh.flank, L["door"], (), d, "cabin", True), ("Side", sh.flank, pillars, (), d + 2, "cabin", True), ("Sill", sh.flank, L["sill"], (L["intake"],), d, "cabin", True), ("SideFrame", sh.flank, L["window"], (L["door_pane"], L["quarter_pane"]), 13, "cabin", True),
+                ("Roof", sh.top, roof, (), d, "headliner", False), ("Hatch", sh.hatch, L["hatch"], (L["glass"],), d, "cabin", False),
                 ("Screen", sh.top, L["screen"], (L["screen_pane"],), 8, "cabin", False), ("HatchGlass", sh.top, L["glass"], (L["hatch_pane"],), 8, "cabin", False)):
             g = m.panel(proj, loop, holes, gap=3, flange=0, offset=-deep, edge=130, rows=())
             for q in ((g, g.mirrored()) if both else (g,)):
