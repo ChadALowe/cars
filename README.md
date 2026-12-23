@@ -47,7 +47,7 @@ After a change in `config/game.xml` or `game/src/`:
     python3 golf/build.py
 
 After a change in `config/car.xml`, build the car first. This needs Blender 5.2, either as a Python module
-(`pip install bpy`, which is how it was built) or the program itself:
+(`pip install bpy` with Python 3.13, which is how it was built) or the program itself (the second line, not tried yet):
 
     python golf/blender/build_golf.py
     blender -b -P golf/blender/build_golf.py
