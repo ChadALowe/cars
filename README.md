@@ -1,7 +1,7 @@
 # Golf GTI and CR-X drive
 
 Two hot hatches of 1990 modelled in Blender from scale drawings, a Volkswagen Golf GTI (Mk2, three doors) and a street-tuned
-Honda CR-X with a VTEC engine, and a driving game to take them out in. It is separate from Frontline and shares no files with it.
+Honda CR-X with a VTEC engine, and a driving game to take them out in.
 
 **Play:** open `index.html` in a browser, on a phone or a computer. It is one file and works offline.
 Pick the car and its paint on the start screen. While driving, the pause button has "Change car".
@@ -50,14 +50,14 @@ What the code still holds is maths and drawing: the outline of a leaf or a timbe
 
 After a change in `config/game.xml`, in the second half of a car's file (from `drive` on) or in `game/src/`:
 
-    python3 golf/build.py
+    python3 build.py
 
 After a change in the first half of a car's file, build that car first. This needs Blender 5.2, either as a Python module
 (`pip install bpy` with Python 3.13, which is how they were built) or the program itself (the last line, not tried yet):
 
-    python golf/blender/build_golf.py
-    python golf/blender/build_crx.py
-    blender -b -P golf/blender/build_crx.py
+    python blender/build_golf.py
+    python blender/build_crx.py
+    blender -b -P blender/build_crx.py
 
 You can also edit a `.blend` by hand and export it over its `.glb`: one mesh called Body, four Wheel meshes and the steering wheel,
 with the shading in the AO colour attribute.

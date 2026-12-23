@@ -1,6 +1,6 @@
-"""Pack the Blender models, the XML settings and the game source into one offline page: golf/index.html
+"""Pack the Blender models, the XML settings and the game source into one offline page: index.html
 
-    python3 golf/build.py            (standard library only)
+    python3 build.py            (standard library only)
 
 Change a car in Blender, export it over its .glb in model/, run this again and the game has the new car.
 Which cars go in is the <cars> key of config/game.xml.

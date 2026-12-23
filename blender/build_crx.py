@@ -1,7 +1,7 @@
 """Build the Honda CR-X from config/crx.xml and save honda-crx.blend and honda-crx.glb.
 
-    blender -b -P golf/blender/build_crx.py
-    python golf/blender/build_crx.py            (with the bpy package installed)
+    blender -b -P blender/build_crx.py
+    python blender/build_crx.py            (with the bpy package installed)
 
 Options after "--":  --out DIR   --no-ao
 """

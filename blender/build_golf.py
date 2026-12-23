@@ -1,7 +1,7 @@
 """Build the Golf GTI Mk2 from config/golf.xml and save golf-gti-mk2.blend and golf-gti-mk2.glb.
 
-    blender -b -P golf/blender/build_golf.py
-    python golf/blender/build_golf.py            (with the bpy package installed)
+    blender -b -P blender/build_golf.py
+    python blender/build_golf.py            (with the bpy package installed)
 
 Options after "--":  --out DIR   --no-ao   --no-blueprint
 """

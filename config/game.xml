@@ -5,7 +5,7 @@
 
   Units are metres, seconds, kilograms, newtons and degrees unless a key says otherwise.
   "1 2 3" is a list of numbers, "1,2 3,4" a list of points. Colours are sRGB hex values.
-  World directions: x and z lie on the ground, y points up. After a change run: python3 golf/build.py
+  World directions: x and z lie on the ground, y points up. After a change run: python3 build.py
 -->
 <game>
   <!-- the cars, in the order the start screen offers them. Each has a file of that name in config/ -->
