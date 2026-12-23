@@ -98,8 +98,8 @@ class Car {
     if (this.automatic) {
       // holding the brake at a standstill selects reverse; the accelerator then works as the brake until the car stops
       this.stopped = Math.abs(forward) < G.standstill ? this.stopped + dt : 0;
-      if (this.gear > 0 && brake > 0.1 && gas < 0.1 && this.stopped > G.reverseAfter) this.shift(-1);
-      else if (this.gear < 0 && gas > 0.1 && forward > -G.standstill) this.shift(1);
+      if (this.gear > 0 && brake > G.pedalOn && gas < G.pedalOn && this.stopped > G.reverseAfter) this.shift(-1);
+      else if (this.gear < 0 && gas > G.pedalOn && forward > -G.standstill) this.shift(1);
       const backing = this.gear < 0;
       P.gas = backing ? brake * G.reversePower : gas;
       P.brake = backing ? gas : brake;
@@ -110,9 +110,9 @@ class Car {
         else if (this.sinceShift > G.shiftGap && this.gear > 1 && rpm < down) this.shift(this.gear - 1);
       }
     } else { P.gas = gas; P.brake = brake; }
-    if (P.gas < 0.02 && Math.abs(forward) < G.holdBelow) P.brake = Math.max(P.brake, G.hold);       // don't roll away on hills
+    if (P.gas < G.pedalOff && Math.abs(forward) < G.holdBelow) P.brake = Math.max(P.brake, G.hold);       // don't roll away on hills
     P.hand = hand;
-    this.sinceHand = hand > 0.1 ? 0 : this.sinceHand + dt;
+    this.sinceHand = hand > G.pedalOn ? 0 : this.sinceHand + dt;
 
     // steering, with a little opposite lock added when the back steps out
     const S = V.steering, v = Math.abs(forward);
@@ -140,11 +140,11 @@ class Car {
     for (const w of wheels) {
       const S = w.settings, hx = lx * w.x + ux * w.y + fx * w.z, hy = ly * w.x + uy * w.y + fy * w.z, hz = lz * w.x + uz * w.y + fz * w.z;
       const g = this.land.at(pos[0] + hx, pos[2] + hz, w.ground), facing = ux * g.nx + uy * g.ny + uz * g.nz;
-      const travel = facing > 0.25 ? (R - (pos[1] + hy - g.h) * g.ny) / facing : -S.droop;
+      const travel = facing > V.standsFrom ? (R - (pos[1] + hy - g.h) * g.ny) / facing : -S.droop;
       w.touching = travel > -S.droop;
       w.kind = g.kind;
       if (w.touching) {
-        w.travel = Math.min(travel, S.bump * 1.6);
+        w.travel = Math.min(travel, S.bump * V.squash);
         const cx = hx + ux * w.travel - g.nx * R, cy = hy + uy * w.travel - g.ny * R, cz = hz + uz * w.travel - g.nz * R;
         w.arm[0] = cx; w.arm[1] = cy; w.arm[2] = cz;
         w.vx = vel[0] + spin[1] * cz - spin[2] * cy; w.vy = vel[1] + spin[2] * cx - spin[0] * cz; w.vz = vel[2] + spin[0] * cy - spin[1] * cx;
@@ -217,8 +217,8 @@ class Car {
       const per = amount < 1e-4 ? grip * 2 : grip * (amount < 1 ? rise : T.slide + (1 - T.slide) * rise) / amount;
       let side = per * ny;
       if (this.aids) {                                         // keep braking and pulling inside what the tyre has left
-        const left = grip * Math.sqrt(Math.max(0.04, 1 - Math.min(1, side * side / (grip * grip)))) * R;
-        if (this.pedals.hand < 0.1 || w.front) brake = Math.min(brake, left * T.brakeAid);
+        const left = grip * Math.sqrt(Math.max(T.leastPull, 1 - Math.min(1, side * side / (grip * grip)))) * R;
+        if (this.pedals.hand < V.gears.pedalOn || w.front) brake = Math.min(brake, left * T.brakeAid);
         if (w.front && Math.abs(along) < T.pullAidBelow) {       // a little wheelspin is fine, a lot of it is caught
           const most = left * lerp(T.pullAid, T.pullAidSpinning, smoothstep(T.spinFrom, T.spinTo, Math.abs(nx)));
           torque = clamp(torque, -most, most);
@@ -248,12 +248,12 @@ class Car {
     this.scrape = 0;
     for (const [hx, hy, hz] of this.hull) {
       const rx = lx * hx + ux * hy + fx * hz, ry = ly * hx + uy * hy + fy * hz, rz = lz * hx + uz * hy + fz * hz;
-      if (pos[1] + ry > this.wheels[0].ground.h + 6) continue;
+      if (pos[1] + ry > this.wheels[0].ground.h + V.hullCheck) continue;
       const g = this.land.at(pos[0] + rx, pos[2] + rz, this.hullGround), deep = (g.h - pos[1] - ry) * g.ny;
       if (deep <= 0) continue;
       const wx = vel[0] + spin[1] * rz - spin[2] * ry, wy = vel[1] + spin[2] * rx - spin[0] * rz, wz = vel[2] + spin[0] * ry - spin[1] * rx;
       const vn = wx * g.nx + wy * g.ny + wz * g.nz, N = Math.max(0, V.hullSpring * deep - V.hullDamper * vn);
-      const tx = wx - vn * g.nx, ty = wy - vn * g.ny, tz = wz - vn * g.nz, vt = Math.hypot(tx, ty, tz), rub = V.hullGrip * N / Math.max(vt, 0.5);
+      const tx = wx - vn * g.nx, ty = wy - vn * g.ny, tz = wz - vn * g.nz, vt = Math.hypot(tx, ty, tz), rub = V.hullGrip * N / Math.max(vt, V.hullSlow);
       push(g.nx * N - tx * rub, g.ny * N - ty * rub, g.nz * N - tz * rub, rx, ry, rz);
       this.scrape = Math.max(this.scrape, Math.min(1, N / (this.mass * GRAVITY)) * Math.min(1, vt / 4));
     }
@@ -275,7 +275,7 @@ class Car {
     this.accel[1] += (ax * ux + ay * uy + az * uz - this.accel[1]) * soft;
     this.accel[2] += (ax * fx + ay * fy + az * fz - this.accel[2]) * soft;
     vel[0] += ax * dt; vel[1] += ay * dt; vel[2] += az * dt;
-    if (this.pedals.brake > 0.1 && this.pedals.gas < 0.02 && v < C.parkedBelow && wheels.every(w => w.touching)) vel[0] = vel[2] = 0;
+    if (this.pedals.brake > C.pedalOn && this.pedals.gas < C.pedalOff && v < C.parkedBelow && wheels.every(w => w.touching)) vel[0] = vel[2] = 0;
     pos[0] += vel[0] * dt; pos[1] += vel[1] * dt; pos[2] += vel[2] * dt;
     const [qx, qy, qz, qw] = this.turn, h = dt / 2, [ox, oy, oz] = spin;
     const q = this.turn;
@@ -284,7 +284,7 @@ class Car {
     const size = Math.hypot(q[0], q[1], q[2], q[3]);
     for (let k = 0; k < 4; k++) q[k] /= size;
     this.readAxes();
-    this.flipped = this.axes[4] < 0.3 && v < 3 ? this.flipped + dt : 0;
+    this.flipped = this.axes[4] < GAME.rescue.upright && v < GAME.rescue.slowerThan ? this.flipped + dt : 0;
     this.squeal = slowest;
   }
 

@@ -17,7 +17,7 @@ class Sharpness {
     const first = this.before && this.useless ? this.before.first : this.share;
     this.before = null;
     if (time > S.slowFrame && this.share > S.coarsest) {
-      if (this.calm < this.patience) this.patience = Math.min(120, this.patience * 2);   // went up too soon last time
+      if (this.calm < this.patience) this.patience = Math.min(GAME.screen.longestWait, this.patience * 2);   // went up too soon last time
       this.before = { time, first }; this.calm = 0;
       this.change(Math.max(S.coarsest, this.share * S.stepDown));
     } else if (time < S.fastFrame && this.share < 1 && this.calm > this.patience) this.change(Math.min(1, this.share * S.stepUp));
@@ -116,22 +116,22 @@ async function start(saved) {
     const K = GAME.sound.knock;
     if (speed < K.from || now - lastKnock < K.gap) return;
     lastKnock = now;
-    const force = clamp((speed - K.from) / (K.full - K.from), 0.04, 1);
-    sound.knock(force, sharp); camera.jolt(force * 1.2);
+    const force = clamp((speed - K.from) / (K.full - K.from), K.faintest, 1);
+    sound.knock(force, sharp); camera.jolt(force * GAME.camera.knockShake);
   }
 
   function drive(gap) {
     input.update(gap, car.controls);
-    const count = Math.max(1, Math.ceil(gap * V.stepsPerSecond)), dt = gap / count;
+    const count = Math.max(1, Math.ceil(gap * V.stepsPerSecond)), dt = gap / count, K = GAME.sound.knock;
     for (let i = 0; i < count; i++) {
       car.step(dt);
       for (const bar of solids.near(car.pos[0], car.pos[2])) {
         if (!car.touches(bar.ax, bar.az, bar.bx, bar.bz, bar.r, hit)) continue;
         const speed = car.knock(hit.x, hit.z, hit.nx, hit.nz, hit.deep, bar.kind === 'rail' ? railHit : fixedHit);
-        car.scrape = Math.max(car.scrape, clamp(Math.abs(car.speed) / 14, 0, 1));
-        knock(speed, bar.kind === 'rail' ? 0.75 : 0.35);
+        car.scrape = Math.max(car.scrape, clamp(Math.abs(car.speed) / GAME.sound.scrape.full, 0, 1));
+        knock(speed, bar.kind === 'rail' ? K.rail : K.wall);
       }
-      loose.collide(car, hit, (item, speed) => knock(speed * Math.min(1, item.kind.mass / 12), item.kind.mass > 60 ? 0.1 : 0.85));
+      loose.collide(car, hit, (item, speed) => knock(speed * Math.min(1, item.kind.mass / K.fullMass), item.kind.mass > K.softMass ? K.soft : K.light));
     }
     loose.update(gap);
     skids.update(car); puffs.fromCar(car, gap);

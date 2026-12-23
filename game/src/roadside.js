@@ -48,59 +48,60 @@ class Loose {
 
   // Knock whatever the car has driven into. Calls onHit(item, speed) for sound.
   collide(car, hit, onHit) {
-    const [px, , pz] = car.pos;
+    const [px, , pz] = car.pos, L = GAME.loose.knocked;
     for (const item of this.items) {
       if (Math.abs(item.x - px) > 4 || Math.abs(item.z - pz) > 4) continue;
       const kind = item.kind;
-      if (item.tip > 1.2 && kind.flat) continue;               // lying flat: the car rolls over it
+      if (item.tip > L.flatFrom && kind.flat) continue;               // lying flat: the car rolls over it
       if (!car.touches(item.x, item.z, item.x, item.z, kind.radius, hit)) continue;
-      const speed = car.knock(hit.x, hit.z, hit.nx, hit.nz, hit.deep, { bounce: 0.1, rub: 0.2, mass: kind.mass, vx: item.vx, vz: item.vz });
+      const speed = car.knock(hit.x, hit.z, hit.nx, hit.nz, hit.deep, { bounce: L.carBounce, rub: L.carRub, mass: kind.mass, vx: item.vx, vz: item.vz });
       const share = car.mass / (car.mass + kind.mass);
       item.x -= hit.nx * hit.deep * share; item.z -= hit.nz * hit.deep * share;
       if (speed <= 0) continue;
-      const kick = speed * share * 1.15;
-      item.vx -= hit.nx * kick; item.vz -= hit.nz * kick; item.vy = Math.min(speed * kind.hop, 4);
+      const kick = speed * share * L.kick;
+      item.vx -= hit.nx * kick; item.vz -= hit.nz * kick; item.vy = Math.min(speed * kind.hop, L.hopMost);
       item.spin = (Math.random() - 0.5) * speed * kind.twist; item.tipWay = Math.atan2(item.vx, item.vz);
-      item.tipSpeed = kind.tips ? 2.5 + speed * 0.7 : 0;
+      item.tipSpeed = kind.tips ? L.tipLeast + speed * L.tipPerSpeed : 0;
       item.moving = item.moved = true;
       onHit(item, speed);
     }
   }
   update(dt) {
+    const L = GAME.loose.knocked;
     for (const item of this.items) {
       if (!item.moving) continue;
       const kind = item.kind, g = this.land.at(item.x + item.vx * dt, item.z + item.vz * dt, this.ground);
       item.x += item.vx * dt; item.z += item.vz * dt; item.vy -= GRAVITY * dt; item.y += item.vy * dt;
       if (item.y <= g.h) {
         item.y = g.h;
-        if (item.vy < -1) { item.vy *= -0.3; } else item.vy = 0;
+        if (item.vy < -L.bounceFrom) { item.vy *= -L.bounce; } else item.vy = 0;
         const slow = Math.max(0, 1 - kind.rub * GRAVITY * dt / Math.max(0.05, Math.hypot(item.vx, item.vz)));
-        item.vx *= slow; item.vz *= slow; item.spin *= Math.exp(-3 * dt);
+        item.vx *= slow; item.vz *= slow; item.spin *= Math.exp(-L.spinFade * dt);
       }
       item.turn += item.spin * dt;
       if (kind.tips) { item.tip = Math.min(Math.PI / 2, item.tip + item.tipSpeed * dt); }
-      if (Math.hypot(item.vx, item.vz) < 0.06 && item.y <= g.h + 0.01 && (!kind.tips || item.tip >= Math.PI / 2)) item.moving = false;
+      if (Math.hypot(item.vx, item.vz) < L.restBelow && item.y <= g.h + 0.01 && (!kind.tips || item.tip >= Math.PI / 2)) item.moving = false;
       this.show(item);
     }
   }
 }
 
 function markerPost() {                                       // German roadside post: white, black band, reflector
-  const s = new Shape(), P = GAME.posts, white = tint(P.white), black = tint(P.black), w = P.wide, d = P.deep, h = P.high;
-  s.box(0, 0, -0.3, h * 0.72, w, d, 0, { color: white, top: false });
-  s.box(0, 0, h * 0.72, h * 0.94, w, d, 0, { color: black, top: false });
-  s.box(0, 0, h * 0.94, h, w * 0.96, d * 0.9, 0, { color: white });
-  for (const way of [1, -1]) s.box(0, way * d / 2, h * 0.76, h * 0.9, w * 0.42, 0.012, 0, { color: tint(P.reflector) });
+  const s = new Shape(), P = GAME.posts, white = tint(P.white), black = tint(P.black), w = P.wide, d = P.deep, h = P.high, [from, to] = P.band, [low, top] = P.reflectorAt;
+  s.box(0, 0, -P.buried, h * from, w, d, 0, { color: white, top: false });
+  s.box(0, 0, h * from, h * to, w, d, 0, { color: black, top: false });
+  s.box(0, 0, h * to, h, w * P.capWide, d * P.capWide, 0, { color: white });
+  for (const way of [1, -1]) s.box(0, way * d / 2, h * low, h * top, w * P.reflectorWide, P.reflectorThick, 0, { color: tint(P.reflector) });
   return s.geometry();
 }
 
 function roadCone() {
   const s = new Shape(), C = GAME.cone, orange = tint(C.color), white = tint(C.band), h = C.high, r = C.radius;
-  s.box(0, 0, 0, 0.035, r * 2.3, r * 2.3, 0, { color: shaded(orange, 0.7) });
-  const at = t => lerp(r, r * 0.2, t);
+  s.box(0, 0, 0, C.footHigh, r * C.footWide, r * C.footWide, 0, { color: shaded(orange, 0.7) });
+  const at = t => lerp(r, r * C.tip, t), [a, b, c, d] = C.bands;
   const ring = (a, b, color) => s.bar([[0, a * h, 0, at(a)], [0, b * h, 0, at(b)]], 12, { color });
-  ring(0.03, 0.34, orange); ring(0.34, 0.56, white); ring(0.56, 0.72, orange); ring(0.72, 0.84, white);
-  s.bar([[0, 0.84 * h, 0, at(0.84)], [0, h, 0, at(1)]], 12, { color: orange, capped: true });
+  ring(C.footHigh / h, a, orange); ring(a, b, white); ring(b, c, orange); ring(c, d, white);
+  s.bar([[0, d * h, 0, at(d)], [0, h, 0, at(1)]], 12, { color: orange, capped: true });
   return s.geometry();
 }
 
@@ -166,7 +167,7 @@ function buildRoadside(track, land, solids, loose) {
       const at = track.pose(s, way * (track.half + P.beside));
       if (!inPad(at.x, at.z, 1)) posts.push({ x: at.x, z: at.z, y: onGroundAt(at.x, at.z), turn: at.heading });
     }
-    s += lerp(P.every, P.everyInBends, smoothstep(0.003, 0.012, bend));
+    s += lerp(P.every, P.everyInBends, smoothstep(1 / P.straightFrom, 1 / P.tightFrom, bend));
   }
   loose.add('post', markerPost(), painted, posts);
 
@@ -191,15 +192,15 @@ function buildRoadside(track, land, solids, loose) {
     let last = null;
     for (let k = 0; k <= count; k++) {
       const s = lerp(from, to, k / count), at = track.pose(s, way * (track.half + R.beside)), y = Math.max(onGroundAt(at.x, at.z), at.y);
-      const flare = k === 0 || k === count ? -0.42 : 0, here = { x: at.x, z: at.z, y: y + R.high + flare, nx: -way * Math.cos(at.heading), nz: way * Math.sin(at.heading) };
-      rails.box(at.x + -here.nx * 0.08, at.z - here.nz * 0.08, y - 0.5, here.y + 0.1, 0.1, 0.12, at.heading, { color: shaded(steel, 0.8) });
+      const flare = k === 0 || k === count ? -R.endDrop : 0, here = { x: at.x, z: at.z, y: y + R.high + flare, nx: -way * Math.cos(at.heading), nz: way * Math.sin(at.heading) };
+      rails.box(at.x - here.nx * R.postBehind, at.z - here.nz * R.postBehind, y - R.postBuried, here.y + R.postAbove, R.postSize[0], R.postSize[1], at.heading, { color: shaded(steel, R.postShade) });
       if (last) {
         // the rail's W section, as heights and distances towards the road
-        const W = [[-0.16, 0], [-0.1, 0.075], [-0.04, 0.02], [0.04, 0.02], [0.1, 0.075], [0.16, 0]];
+        const W = R.section;
         for (let j = 0; j + 1 < W.length; j++) {
           const [h0, o0] = W[j], [h1, o1] = W[j + 1], p = (e, h, o) => [e.x + e.nx * o, e.y + h, e.z + e.nz * o];
           const q = way > 0 ? [p(last, h0, o0), p(here, h0, o0), p(here, h1, o1), p(last, h1, o1)] : [p(here, h0, o0), p(last, h0, o0), p(last, h1, o1), p(here, h1, o1)];
-          rails.quad(q, { color: steel }); rails.quad([q[1], q[0], q[3], q[2]], { color: shaded(steel, 0.55) });
+          rails.quad(q, { color: steel }); rails.quad([q[1], q[0], q[3], q[2]], { color: shaded(steel, R.backShade) });
         }
         solids.add(last.x, last.z, here.x, here.z, R.thick, 'rail');
       }
@@ -211,7 +212,7 @@ function buildRoadside(track, land, solids, loose) {
   // start and finish gantry
   const G = GAME.gantry, start = track.pose(GAME.road.start), frame = new THREE.Group(), legs = new Shape(), red = tint(G.color), reach = track.half + G.beside;
   for (const way of [1, -1]) {
-    legs.box(way * reach, 0, -0.6, G.high + G.board, G.leg, G.leg, 0, { color: red });
+    legs.box(way * reach, 0, -G.buried, G.high + G.board, G.leg, G.leg, 0, { color: red });
     const at = track.pose(GAME.road.start, way * reach);
     solids.round(at.x, at.z, G.leg * 0.7, 'wall');
   }
@@ -242,7 +243,7 @@ function buildRoadside(track, land, solids, loose) {
   sign.position.set(at.x, onGroundAt(at.x, at.z), at.z);
   sign.rotation.y = at.heading + Math.PI;
   group.add(sign);
-  solids.round(at.x, at.z, 0.25, 'post');
+  solids.round(at.x, at.z, N.solid, 'post');
 
   // hay bales in the fields and by the car park, cones on the car park
   loose.add('bale', hayBale(), new THREE.MeshLambertMaterial({ map: strawTexture(), vertexColors: true }), GAME.bale.places.map(([x, z, turn]) => ({ x, z, y: onGroundAt(x, z), turn: rad(turn) })));

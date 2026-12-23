@@ -14,7 +14,7 @@ class Laps {
     this.backwards = onRoad && forward < -GAME.laps.wrongSpeed ? this.backwards + dt : 0;
     if (before === null || !onRoad) return null;
     if (this.passed < marks && share > (this.passed + 1) / (marks + 1) && share < (this.passed + 2) / (marks + 1)) this.passed++;
-    if (before < 0.9 || share > 0.1) return null;             // not crossing the line forwards
+    if (before < 1 - GAME.laps.lineWithin || share > GAME.laps.lineWithin) return null;             // not crossing the line forwards
     // a short hop back and forth over the line only starts the clock again
     const ended = this.running && this.passed > 0 ? { time: this.time, counts: this.passed === marks } : null;
     if (ended && ended.counts) this.number++;

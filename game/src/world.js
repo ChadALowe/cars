@@ -28,7 +28,7 @@ async function buildWorld(renderer, scene, tell) {
     const kind = GAME.trees.kinds[tree.name];
     if (kind.trunk > 0) solids.round(tree.x, tree.z, kind.trunk * tree.size * GAME.solids.trunk, 'tree');
   }
-  const verge = growVerge(track, land, (x, z) => onPad(x, z, 0.6));
+  const verge = growVerge(track, land, (x, z) => onPad(x, z, GAME.verge.fromPad));
   scene.add(verge.group);
 
   await tell('Laying the road');

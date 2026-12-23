@@ -15,7 +15,7 @@ function onPress(button, act) {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
     done = event.timeStamp; act();
   });
-  button.addEventListener('click', event => { if (event.timeStamp - done > 700) act(); });
+  button.addEventListener('click', event => { if (event.timeStamp - done > GAME.controls.clickGap * 1000) act(); });
 }
 
 class Screens {
@@ -89,15 +89,15 @@ class Screens {
   drawMap(track) {
     const map = byId('map'), points = [];
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (let i = 0; i < track.count; i += 6) {
+    for (let i = 0; i < track.count; i += GAME.map.every) {
       const x = track.x[i], z = track.z[i];
       points.push(`${x.toFixed(0)} ${z.toFixed(0)}`);
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
     }
-    const room = 60;
+    const { room, line } = GAME.map;
     map.setAttribute('viewBox', `${(x0 - room).toFixed(0)} ${(z0 - room).toFixed(0)} ${(x1 - x0 + room * 2).toFixed(0)} ${(z1 - z0 + room * 2).toFixed(0)}`);
     for (const id of ['map-edge', 'map-road']) byId(id).setAttribute('d', `M${points.join('L')}Z`);
-    const a = track.pose(GAME.road.start, 42), b = track.pose(GAME.road.start, -42);
+    const a = track.pose(GAME.road.start, line), b = track.pose(GAME.road.start, -line);
     byId('map-start').setAttribute('d', `M${a.x.toFixed(0)} ${a.z.toFixed(0)}L${b.x.toFixed(0)} ${b.z.toFixed(0)}`);
     this.mapCar = byId('map-car');
   }

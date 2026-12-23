@@ -17,6 +17,8 @@
     <groundColor>#7d7a5c</groundColor>
     <skyStrength>1.25</skyStrength>
     <exposure>1</exposure>
+    <!-- how quickly the light on the car follows when it drives into the shade and out again -->
+    <shadeSpeed>18</shadeSpeed>
     <!-- "from" lists the car's materials that throw a shadow; the small and hidden parts would only cost time -->
     <carShadow><from>paint plastic tyre steel cabin seat headliner</from><size>9</size><pixels>1024</pixels><softness>2.2</softness><bias>-0.0006</bias><normalBias>0.018</normalBias><distance>24</distance></carShadow>
   </light>
@@ -253,6 +255,8 @@
     <sway>0.12</sway>
     <chunk>40</chunk>
     <seenFrom>120</seenFrom>
+    <!-- nothing grows this close to the car park -->
+    <fromPad>0.6</fromPad>
   </verge>
 
   <!-- hills beyond the drivable land -->
@@ -284,6 +288,10 @@
     <inertia>1350 1450 420</inertia>
     <wheelInertia>0.95</wheelInertia>
     <dropSpeed>1.6</dropSpeed>
+    <!-- a wheel finds the ground while at least this much of it faces up; springs squash to this many times their normal travel -->
+    <standsFrom>0.25</standsFrom><squash>1.6</squash>
+    <!-- how quickly the wheels on screen follow the springs -->
+    <wheelFollow>30</wheelFollow>
     <accelSmooth>14</accelSmooth>
 
     <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip.
@@ -307,6 +315,8 @@
       <loadFade>0.12</loadFade><leastGrip>0.78</leastGrip><mostGrip>1.1</mostGrip>
       <lowSpeed>3</lowSpeed>
       <squealAt>4</squealAt>
+      <!-- share of the grip, squared, that braking and pulling keep in the hardest corner -->
+      <leastPull>0.04</leastPull>
       <!-- aids: share of the available grip that brakes and engine may use -->
       <brakeAid>0.97</brakeAid>
       <!-- a pedal on a screen is all or nothing, so without aids it stops just short of locking the wheels on a straight -->
@@ -369,6 +379,8 @@
       <holdBelow>0.8</holdBelow><hold>0.35</hold>
       <!-- slower than this with the brake on, the car stands completely still -->
       <parkedBelow>0.12</parkedBelow>
+      <!-- a pedal counts as pressed above the first and as let go below the second -->
+      <pedalOn>0.1</pedalOn><pedalOff>0.02</pedalOff>
     </gears>
 
     <steering>
@@ -394,7 +406,9 @@
     <hull>0.72,0.24,1.93 -0.72,0.24,1.93 0.72,0.27,-1.9 -0.72,0.27,-1.9 0.76,0.22,0 -0.76,0.22,0 0.52,1.37,0.35 -0.52,1.37,0.35 0.52,1.38,-1.25 -0.52,1.38,-1.25 0.78,0.85,1.2 -0.78,0.85,1.2 0.78,0.9,-1.6 -0.78,0.9,-1.6</hull>
     <hullSpring>90000</hullSpring>
     <hullDamper>5200</hullDamper>
-    <hullGrip>0.45</hullGrip>
+    <hullGrip>0.45</hullGrip><hullSlow>0.5</hullSlow>
+    <!-- points higher above the ground than this can't be touching it -->
+    <hullCheck>6</hullCheck>
     <cornerRound>0.22</cornerRound>
   </vehicle>
 
@@ -427,6 +441,7 @@
     <high>5.2</high>
     <board>1.15</board>
     <leg>0.42</leg>
+    <buried>0.6</buried>
   </gantry>
 
   <!-- marker posts along the road -->
@@ -435,7 +450,11 @@
     <every>50</every>
     <everyInBends>16</everyInBends>
     <wide>0.13</wide><deep>0.09</deep><high>1.02</high>
+    <!-- where the black band and the reflector sit, as shares of the height; the rest are shares of the width, or metres -->
+    <band>0.72 0.94</band><reflectorAt>0.76 0.9</reflectorAt><reflectorWide>0.42</reflectorWide><reflectorThick>0.012</reflectorThick><capWide>0.95</capWide><buried>0.3</buried>
     <white>#f3f2ec</white><black>#17171a</black><reflector>#f0b429</reflector>
+    <!-- bends of this radius in metres count as straight and as tight -->
+    <straightFrom>333</straightFrom><tightFrom>83</tightFrom>
   </posts>
 
   <bendSigns>
@@ -456,6 +475,9 @@
     <high>0.62</high>
     <thick>0.16</thick>
     <color>#c2c7ca</color>
+    <!-- the rail's section: height, distance towards the road. The ends dip by "endDrop" -->
+    <section>-0.16,0 -0.1,0.075 -0.04,0.02 0.04,0.02 0.1,0.075 0.16,0</section><endDrop>0.42</endDrop><backShade>0.55</backShade>
+    <postSize>0.1 0.12</postSize><postAbove>0.1</postAbove><postBuried>0.5</postBuried><postBehind>0.08</postBehind><postShade>0.8</postShade>
   </rails>
 
   <placeSign>
@@ -464,7 +486,7 @@
     <at>560</at>
     <beside>2</beside>
     <size>1.6 0.8</size>
-    <foot>1.1</foot>
+    <foot>1.1</foot><solid>0.25</solid>
     <color>#f3c217</color><ink>#1a1a1a</ink><back>#7d8083</back>
   </placeSign>
 
@@ -494,10 +516,18 @@
     <sign><radius>0.5</radius><mass>14</mass><tips>1</tips><flat>1</flat><lie>0.05</lie><hop>0.1</hop><twist>0.35</twist><rub>0.6</rub><shadow>1</shadow></sign>
     <cone><radius>0.18</radius><mass>3</mass><tips>1</tips><flat>0</flat><lie>0.16</lie><hop>0.2</hop><twist>1.4</twist><rub>0.55</rub><shadow>1</shadow></cone>
     <bale><radius>0.75</radius><mass>150</mass><tips>0</tips><flat>0</flat><lie>0</lie><hop>0.02</hop><twist>0.12</twist><rub>0.75</rub><shadow>1</shadow></bale>
+    <!-- when the car hits one: what the car feels, how the thing flies, tips (radians a second), bounces and comes to rest -->
+    <knocked>
+      <carBounce>0.1</carBounce><carRub>0.2</carRub><kick>1.15</kick><hopMost>4</hopMost>
+      <tipLeast>2.5</tipLeast><tipPerSpeed>0.7</tipPerSpeed><flatFrom>1.2</flatFrom>
+      <bounce>0.3</bounce><bounceFrom>1</bounceFrom><spinFade>3</spinFade><restBelow>0.06</restBelow>
+    </knocked>
   </loose>
 
   <cone>
     <color>#e8590f</color><band>#f4f3ee</band><radius>0.17</radius><high>0.6</high>
+    <!-- foot in radii and metres, the tip in radii, and where the white bands start and end as shares of the height -->
+    <footWide>2.3</footWide><footHigh>0.035</footHigh><tip>0.2</tip><bands>0.34 0.56 0.72 0.84</bands>
     <!-- in the car park's own coordinates: a slalom, a gate and a ring to circle -->
     <places>-36,9 -28,9 -20,9 -12,9 -4,9 4,9 12,9 38,-1 36.8,3.6 33.5,7 29,8.2 24.5,7 21.2,3.6 20,-1 21.2,-5.6 24.5,-9 29,-10.2 33.5,-9 36.8,-5.6 -42,20 -42,14 -36,-8 -30.5,-8</places>
   </cone>
@@ -533,15 +563,17 @@
   <lamps>
     <tail>#ff1a0c</tail><reverse>#fff1d6</reverse><head>#fff0cf</head>
     <brakePower>1.15</brakePower><tailPower>0.35</tailPower><reversePower>1.6</reversePower><headPower>5</headPower><bowlPower>0.45</bowlPower>
-    <switchSpeed>14</switchSpeed>
+    <switchSpeed>14</switchSpeed><pedalOn>0.05</pedalOn>
   </lamps>
 
   <!-- the view from the driver's seat -->
   <cabin>
     <glassInside>0.05</glassInside>
     <dialPixels>256</dialPixels>
+    <!-- mm that the dials, their needles and hubs stand in front of each other -->
+    <dialLift>3.5</dialLift><needleLift>1</needleLift><hubLift>0.8</hubLift><hubThick>1.6</hubThick>
     <!-- the small display between the dials: width and height in mm, how far below the middle of the dials, and its colours -->
-    <display><wide>58</wide><high>25</high><drop>6</drop><back>#8e9a86</back><ink>#16190f</ink></display>
+    <display><wide>58</wide><high>25</high><drop>6</drop><back>#8e9a86</back><ink>#16190f</ink><pixels>256</pixels><textSize>0.82</textSize><speedAt>0.62 0.55</speedAt><gearAt>0.83 0.55</gearAt></display>
     <!-- panels whose backs can be seen from inside, and the colour of those backs -->
     <undersideOf>paint plastic</undersideOf>
     <underside>#070708</underside>
@@ -552,11 +584,17 @@
 
   <dials>
     <!-- needle angle at zero and at the top of the scale, clockwise from straight up -->
-    <sweep>-128 128</sweep>
+    <sweep>-128 128</sweep><pastTop>1.02</pastTop>
     <face>#070708</face><faceMiddle>#18191c</faceMiddle><rim>#4a4c51</rim><figures>#f3f2ed</figures><unitColor>#c3c5c8</unitColor>
     <needle>#ff4a1f</needle><hub>#1b1c1f</hub><red>#d3121c</red>
     <!-- device pixels per screen pixel, at most -->
     <sharpest>2.5</sharpest>
+    <!-- shape of a dial, in shares of its radius. Pairs are long and short marks, and the needle's two ends -->
+    <rimWidth>0.035</rimWidth><redWidth>0.075</redWidth><redAt>0.86</redAt>
+    <tickFrom>0.75 0.82</tickFrom><tickTo>0.9</tickTo><tickWidth>0.036 0.017</tickWidth><figureAt>0.555</figureAt><figureDrop>0.015</figureDrop>
+    <needleWide>0.032 0.012</needleWide><needleTail>0.16</needleTail><needleTip>0.84</needleTip><hubSize>0.11</hubSize>
+    <!-- half the distance between the two dials on the screen -->
+    <apart>1.03</apart>
     <!-- sizes and places as shares of the dial's radius: the label in the cabin; the number and the word under it on the screen -->
     <labelSize>0.2</labelSize><labelAt>0.52</labelAt><numberSize>0.42</numberSize><numberAt>0.45</numberAt><underAt>0.78</underAt>
     <kmh><unit>km/h</unit><under>km/h</under><top>220</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.225</figureSize><redFrom>999</redFrom></kmh>
@@ -569,15 +607,18 @@
     <count>1600</count>
     <rubber>#0d0d0e</rubber><soil>#43331f</soil>
     <from>0.12</from><full>1.2</full><onGrass>0.6</onGrass>
-    <every>0.35</every><width>0.165</width><lift>0.014</lift><dark>0.6</dark>
+    <every>0.35</every><longest>3</longest><width>0.165</width><lift>0.014</lift><dark>0.6</dark><faintest>0.02</faintest>
   </skids>
 
   <!-- tyre smoke and dust: sizes in metres, rates in puffs a second for each wheel -->
   <puffs>
     <count>220</count>
     <smoke>#c9cbcd</smoke><dust>#a89468</dust>
-    <smokeFrom>0.35</smokeFrom><smokeRate>26</smokeRate><smokeSize>0.5</smokeSize><smokeGrow>1.7</smokeGrow><smokeStrength>0.42</smokeStrength><smokeSpan>1.5</smokeSpan>
-    <dustFull>18</dustFull><dustRolling>0.4</dustRolling><dustRate>20</dustRate><dustSize>0.55</dustSize><dustGrow>1.9</dustGrow><dustStrength>0.36</dustStrength><dustSpan>1.2</dustSpan>
+    <smokeFrom>0.35</smokeFrom><smokeOver>1.2</smokeOver><smokeCarry>0.16</smokeCarry><smokeRate>26</smokeRate><smokeSize>0.5</smokeSize><smokeGrow>1.7</smokeGrow><smokeStrength>0.42</smokeStrength><smokeSpan>1.5</smokeSpan>
+    <dustFull>18</dustFull><dustFront>0.4</dustFront><dustCarry>0.32</dustCarry><dustRolling>0.4</dustRolling><dustRate>20</dustRate><dustSize>0.55</dustSize><dustGrow>1.9</dustGrow><dustStrength>0.36</dustStrength><dustSpan>1.2</dustSpan>
+    <!-- where a puff starts and how it drifts, slows, comes and goes; it thins out close to the eye -->
+    <above>0.12</above><spread>0.35</spread><scatter>3</scatter><rise>0.5 1.3</rise><drag>1.6</drag><riseDrag>0.9</riseDrag>
+    <fadeIn>9</fadeIn><fadeOut>1.5</fadeOut><nearFade>0.4 2.2</nearFade><largest>420</largest>
   </puffs>
 
   <!-- distances in metres, angles in radians unless they are fields of view (degrees) -->
@@ -587,20 +628,26 @@
     <squareAspect>0.86</squareAspect><tallest>84</tallest>
     <!-- very wide screens show no more than this from side to side -->
     <widest>92</widest>
-    <orbit><near>0.3</near><from>38</from><speed>0.11</speed><pitch>0.17</pitch><distance>6.4</distance><portrait>1.12</portrait><aim>0.62</aim><fov>38</fov></orbit>
+    <orbit><near>0.3</near><from>38</from><speed>0.11</speed><pitch>0.17</pitch><lowest>0.02</lowest><highest>1.2</highest><clear>0.35</clear><distance>6.4</distance><portrait>1.12</portrait><aim>0.62</aim><fov>38</fov></orbit>
     <chase>
       <near>0.3</near><distance>5.3</distance><portrait>1.14</portrait><pitch>0.2</pitch><aim>0.98</aim><ahead>0.5</ahead>
       <fov>48</fov><speedFov>12</speedFov><speedDistance>0.0035</speedDistance>
       <!-- how quickly the view swings round behind the car, follows hills and gives way to acceleration -->
-      <swing>5.2</swing><rise>9</rise><lag>3.2</lag><stretch>0.06</stretch>
-      <!-- 1 = look where the car is sliding to, 0 = look where it points -->
-      <followPath>0.55</followPath>
+      <swing>5.2</swing><rise>9</rise><lag>3.2</lag><stretch>0.06</stretch><lagBraking>8</lagBraking><lagPulling>5</lagPulling>
+      <!-- never closer to the ground than this -->
+      <clear>0.5</clear>
+      <!-- 1 = look where the car is sliding to, 0 = look where it points; from and in full above these speeds -->
+      <followPath>0.55</followPath><pathFrom>2</pathFrom><pathFull>8</pathFull>
     </chase>
     <bonnet><near>0.09</near><at>0 1.12 0.95</at><fov>56</fov><speedFov>9</speedFov><down>-0.03</down><intoBend>0.1</intoBend><lean>0.001 0.002 0.002</lean></bonnet>
     <cockpit><near>0.13</near><fov>60</fov><speedFov>5</speedFov><down>-0.07</down><intoBend>0.3</intoBend><lean>0.005 0.003 0.006</lean></cockpit>
+    <!-- "speedFov" widens the view between these speeds in km/h; "lean" moves the head for each m/s2, up to the most -->
+    <speedFovFrom>20</speedFovFrom><speedFovFull>190</speedFovFull><leanMost>9</leanMost><leanSpeed>9</leanSpeed>
     <!-- dragging the scene: radians per pixel, furthest up and down, seconds before the view swings back, and how fast -->
     <lookSpeed>0.0062</lookSpeed><lookUp>0.32</lookUp><lookDown>0.9</lookDown><lookHold>1.1</lookHold><lookReturn>4</lookReturn>
-    <shakeMost>1.4</shakeMost><shakeFade>5</shakeFade><grassShake>0.7</grassShake>
+    <shakeMost>1.4</shakeMost><shakeFade>5</shakeFade><grassShake>0.7</grassShake><grassShakeFull>80</grassShakeFull><knockShake>1.2</knockShake>
+    <!-- shaking sideways, up and round: how fast, and how far in metres and radians -->
+    <shakePace>61 73 47</shakePace><shakeSize>0.05 0.06 0.01</shakeSize>
     <!-- how far the picture moves aside for the buttons: right, up, as a share of half the screen -->
     <shift>
       <startTall>0 0.06</startTall><startWide>0.36 0</startWide>
@@ -611,6 +658,10 @@
   <controls>
     <!-- pixels a thumb slides for full lock on a 390-pixel-wide phone, and a curve that makes the middle gentler -->
     <thumbRange>66</thumbRange><thumbCurve>1.5</thumbCurve><thumbFollow>24</thumbFollow>
+    <!-- that phone's width, and how much the slide may shrink and grow on other screens -->
+    <thumbScreen>390</thumbScreen><thumbScale>0.8 1.25</thumbScale>
+    <!-- a thumb that slid less than this share still counts as a tap; a click this many seconds after a touch is the same press -->
+    <tapSlack>0.12</tapSlack><clickGap>0.7</clickGap>
     <!-- arrow buttons and keys: share of full lock per second, turning and returning -->
     <buttonTurn>3</buttonTurn><buttonReturn>5.5</buttonReturn>
     <!-- seconds from nothing to a fully pressed pedal, and to let go -->
@@ -626,6 +677,8 @@
     <checkpoints>8</checkpoints>
     <!-- further than this from the middle of the road doesn't count, in metres -->
     <widest>14</widest>
+    <!-- share of the loop on either side of the line where crossing it is looked for -->
+    <lineWithin>0.1</lineWithin>
     <!-- driving backwards along the road faster than this, for this long, shows "Wrong way" -->
     <wrongSpeed>3</wrongSpeed><wrongAfter>2.5</wrongAfter>
   </laps>
@@ -633,8 +686,13 @@
   <rescue>
     <!-- seconds on its roof or side before the car is put back, and how close to the edge of the land it may go -->
     <flippedFor>1.8</flippedFor>
+    <!-- it counts as over when less than this much of its roof faces up and it is slower than this, in m/s -->
+    <upright>0.3</upright><slowerThan>3</slowerThan>
     <edge>16</edge>
   </rescue>
+
+  <!-- the little map: every so many points of the road, room around it and half the length of the start line, in metres -->
+  <map><every>6</every><room>60</room><line>42</line></map>
 
   <!-- seconds that messages stay up -->
   <messages><short>2.6</short><lap>5</lap><help>9</help></messages>
@@ -643,7 +701,7 @@
   <screen>
     <sharpest>2</sharpest><coarsest>0.5</coarsest>
     <slowFrame>0.0215</slowFrame><fastFrame>0.0178</fastFrame>
-    <measure>40</measure><stepDown>0.84</stepDown><stepUp>1.1</stepUp><settle>8</settle>
+    <measure>40</measure><stepDown>0.84</stepDown><stepUp>1.1</stepUp><settle>8</settle><longestWait>120</longestWait>
     <!-- a coarser picture has to save at least this share of the time, or something else is the limit and it goes back -->
     <gain>0.06</gain>
     <longestFrame>0.1</longestFrame>
@@ -652,12 +710,16 @@
   <sound>
     <seed>77</seed>
     <volume>0.8</volume>
+    <!-- how long sounds take to follow the car, the pitch of the engine and the mute switch, in seconds -->
+    <follow>0.03</follow><quick>0.012</quick><fade>0.06</fade>
     <pressFrom>-14</pressFrom><pressRatio>5</pressRatio>
     <engine>
       <!-- one loop is made for each of these engine speeds -->
       <loops>850 1500 2400 3500 4800 6400</loops>
       <cycles>8</cycles>
-      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough>
+      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough><detune>0.015</detune><attack>0.00025</attack>
+      <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
+      <slowest>500</slowest><fastest>7200</fastest><fullAt>6500</fullAt>
       <!-- pitches the exhaust rings at: Hz, seconds it rings, level. Phone speakers play little below 300 Hz, so the middle is strong -->
       <rings>62,0.022,0.3 118,0.016,0.5 205,0.012,0.85 345,0.009,1 590,0.006,0.85 980,0.004,0.6 1750,0.0022,0.36 2900,0.0014,0.16</rings>
       <rasp>1.3</rasp>
@@ -665,17 +727,22 @@
       <loudness>0.2</loudness>
       <idleLevel>0.55</idleLevel><topLevel>1</topLevel><coasting>0.42</coasting>
       <!-- muffler: cut-off in Hz off and on the throttle, plus some for each rpm -->
-      <dull>750</dull><bright>2300</bright><brighterPerRpm>0.34</brighterPerRpm>
+      <dull>750</dull><bright>2300</bright><brighterPerRpm>0.34</brighterPerRpm><focus>0.5</focus>
       <insideLevel>0.85</insideLevel><insideTone>0.55</insideTone>
     </engine>
-    <intake><pitch>520</pitch><focus>0.9</focus><level>0.05</level></intake>
-    <squeal><low>860</low><high>1310</high><focus>7</focus><from>0.1</from><over>0.9</over><level>1.3</level><highLevel>0.6</highLevel></squeal>
-    <road><pitch>420</pitch><level>0.2</level></road>
-    <grass><pitch>300</pitch><level>0.5</level></grass>
-    <wind><pitch>620</pitch><level>0.17</level></wind>
-    <scrape><pitch>1900</pitch><level>0.3</level></scrape>
+    <!-- "focus" is how narrow a noise's band is; "shift" moves its pitch between quiet and loud; "full" is the speed, in m/s, where it is loudest -->
+    <intake><pitch>520</pitch><focus>0.9</focus><shift>0.6 1.5</shift><level>0.05</level></intake>
+    <squeal><low>860</low><high>1310</high><focus>7</focus><highFocus>9.8</highFocus><from>0.1</from><over>0.9</over><level>1.3</level><highLevel>0.6</highLevel><speed>14</speed><shift>0.92 1.12</shift><wobble>0.02</wobble><wobblePace>23</wobblePace></squeal>
+    <road><pitch>420</pitch><focus>0.7</focus><full>45</full><level>0.2</level></road>
+    <grass><pitch>300</pitch><focus>0.8</focus><full>18</full><level>0.5</level></grass>
+    <wind><pitch>620</pitch><focus>0.5</focus><full>53</full><most>1.2</most><inside>0.6</inside><level>0.17</level></wind>
+    <scrape><pitch>1900</pitch><focus>1.2</focus><full>14</full><level>0.3</level></scrape>
     <horn><pitches>415 520</pitches><tone>1700</tone><level>0.13</level></horn>
     <!-- hits: "from" and "full" are speeds in m/s that can just be heard and are loudest -->
-    <knock><pitch>105</pitch><dull>420</dull><sharp>3200</sharp><level>0.72</level><from>0.7</from><full>11</full><gap>0.09</gap></knock>
+    <knock><pitch>105</pitch><dull>420</dull><sharp>3200</sharp><level>0.72</level><from>0.7</from><full>11</full><gap>0.09</gap><faintest>0.04</faintest>
+      <!-- how sharp each kind of hit sounds, 0 to 1. Things lighter than fullMass are quieter, heavier than softMass duller -->
+      <rail>0.75</rail><wall>0.35</wall><light>0.85</light><soft>0.1</soft><fullMass>12</fullMass><softMass>60</softMass>
+      <!-- seconds a dull and a sharp hit ring, the thump lasts and its pitch falls, and the pitch it ends on -->
+      <softTime>0.3</softTime><sharpTime>0.12</sharpTime><thumpTime>0.24</thumpTime><pitchTime>0.18</pitchTime><pitchEnd>47</pitchEnd></knock>
   </sound>
 </game>

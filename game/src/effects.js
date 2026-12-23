@@ -19,12 +19,12 @@ class SkidMarks {
     let from = Infinity, to = -1;
     car.wheels.forEach((w, i) => {
       const strength = w.touching ? clamp((w.slide - S.from) / (S.full - S.from), 0, 1) * (w.kind === ASPHALT ? 1 : S.onGrass) : 0;
-      if (strength <= 0.02) { this.trails[i] = null; return; }
+      if (strength <= S.faintest) { this.trails[i] = null; return; }
       const x = car.pos[0] + w.arm[0], z = car.pos[2] + w.arm[2], g = this.land.at(x, z, this.ground), trail = this.trails[i], tone = this.tones[w.kind === ASPHALT ? 'asphalt' : 'soil'];
       if (trail && Math.hypot(x - trail.x, z - trail.z) < S.every) return;
       const dx = trail ? x - trail.x : car.vel[0], dz = trail ? z - trail.z : car.vel[2], long = Math.hypot(dx, dz) || 1, half = S.width / 2, y = g.h + S.lift;
       const here = { x, z, strength, left: [x + dz / long * half, y, z - dx / long * half], right: [x - dz / long * half, y, z + dx / long * half] };
-      if (trail && long < 3) {
+      if (trail && long < S.longest) {
         const k = this.next; this.next = (k + 1) % this.count;
         position.array.set([...(trail.left), ...(trail.right), ...here.left, ...here.right], k * 12);
         const a = trail.strength * S.dark, b = strength * S.dark;
@@ -63,9 +63,9 @@ class Puffs {
         void main() {
           vec4 mv = viewMatrix * vec4( position, 1.0 );
           vRay = ( vec4( mv.xyz, 0.0 ) * viewMatrix ).xyz;
-          vTone = vec4( tone, look.y * smoothstep( 0.4, 2.2, - mv.z ) );
+          vTone = vec4( tone, look.y * smoothstep( ${glslNumber(P.nearFade[0])}, ${glslNumber(P.nearFade[1])}, - mv.z ) );
           vTurn = look.z;
-          gl_PointSize = look.y > 0.0 ? min( look.x * scale / max( - mv.z, 0.1 ), 420.0 ) : 0.0;
+          gl_PointSize = look.y > 0.0 ? min( look.x * scale / max( - mv.z, 0.1 ), ${glslNumber(P.largest)} ) : 0.0;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
@@ -98,12 +98,12 @@ class Puffs {
     const P = GAME.puffs, speed = Math.hypot(car.vel[0], car.vel[2]);
     car.wheels.forEach((w, i) => {
       if (!w.touching) return;
-      const loose = w.kind !== ASPHALT, amount = loose ? clamp(speed / P.dustFull, 0, 1) * (P.dustRolling + w.slide) * (w.front ? 0.4 : 1) : clamp((w.slide - P.smokeFrom) / 1.2, 0, 1);
+      const loose = w.kind !== ASPHALT, amount = loose ? clamp(speed / P.dustFull, 0, 1) * (P.dustRolling + w.slide) * (w.front ? P.dustFront : 1) : clamp((w.slide - P.smokeFrom) / P.smokeOver, 0, 1);
       this.due[i] += amount * (loose ? P.dustRate : P.smokeRate) * dt;
       while (this.due[i] >= 1) {
         this.due[i]--;
-        const j = () => (Math.random() - 0.5) * 0.35, k = loose ? 0.32 : 0.16;
-        this.add(car.pos[0] + w.arm[0] + j(), car.pos[1] + w.arm[1] + 0.12, car.pos[2] + w.arm[2] + j(), car.vel[0] * k + j() * 3, 0.5 + Math.random() * 0.8, car.vel[2] * k + j() * 3,
+        const j = () => (Math.random() - 0.5) * P.spread, k = loose ? P.dustCarry : P.smokeCarry;
+        this.add(car.pos[0] + w.arm[0] + j(), car.pos[1] + w.arm[1] + P.above, car.pos[2] + w.arm[2] + j(), car.vel[0] * k + j() * P.scatter, lerp(P.rise[0], P.rise[1], Math.random()), car.vel[2] * k + j() * P.scatter,
           loose ? { size: P.dustSize, grow: P.dustGrow, strength: P.dustStrength * Math.min(1, amount), span: P.dustSpan, tone: this.tones.dust } : { size: P.smokeSize, grow: P.smokeGrow, strength: P.smokeStrength * amount, span: P.smokeSpan, tone: this.tones.smoke });
       }
     });
@@ -111,16 +111,17 @@ class Puffs {
   update(dt, viewHeight, fov) {
     this.material.uniforms.scale.value = viewHeight / (2 * Math.tan(rad(fov) / 2));
     const a = this.geometry.attributes, p = a.position.array, l = a.look.array;
+    const P = GAME.puffs, slow = Math.exp(-P.drag * dt), sink = Math.exp(-P.riseDrag * dt), { fadeIn, fadeOut } = P;
     let any = false;
     this.items.forEach((it, k) => {
       if (it.life <= 0) return;
       any = true;
       it.life -= dt;
-      const t = 1 - Math.max(0, it.life) / it.span, slow = Math.exp(-1.6 * dt);
-      it.vx *= slow; it.vz *= slow; it.vy *= Math.exp(-0.9 * dt);
+      const t = 1 - Math.max(0, it.life) / it.span;
+      it.vx *= slow; it.vz *= slow; it.vy *= sink;
       p[k * 3] += it.vx * dt; p[k * 3 + 1] += it.vy * dt; p[k * 3 + 2] += it.vz * dt;
       l[k * 3] += it.grow * dt;
-      l[k * 3 + 1] = it.life <= 0 ? 0 : it.strength * Math.min(1, t * 9) * (1 - t) ** 1.5;
+      l[k * 3 + 1] = it.life <= 0 ? 0 : it.strength * Math.min(1, t * fadeIn) * (1 - t) ** fadeOut;
     });
     if (any || this.was) { a.position.needsUpdate = a.look.needsUpdate = true; }
     this.was = any;

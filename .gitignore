@@ -1,2 +1,5 @@
 # backups Blender leaves beside a saved file
 *.blend1
+# left by running the tools
+__pycache__/
+node_modules/

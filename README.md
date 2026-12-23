@@ -37,7 +37,8 @@ Settings has manual gears, arrows instead of the wheel, km/h or mph, driving aid
 | `game/vendor/` | three.js r186 |
 | `build.py` | Packs all of it into `index.html` |
 
-No dimension or tuning value sits in the code: they are all keys in the two XML files, and a missing key stops with an error that names it.
+The car's measurements and the game's settings are keys in the two XML files, not numbers in the code, and a missing key stops with an error that names it.
+What the code still holds is maths and drawing: the outline of a leaf or a timbered wall, the cross-sections of seals and cabin trim.
 
 ## Changing it
 
@@ -54,8 +55,9 @@ After a change in `config/car.xml`, build the car first. This needs Blender 5.2,
 You can also edit the `.blend` by hand and export it over `golf-gti-mk2.glb`: one mesh called Body, four Wheel meshes and the steering wheel,
 with the shading in the AO colour attribute.
 
-`game/vendor/three-entry.js` lists the parts of three.js that are used. To rebuild the bundle after adding one:
+`game/vendor/three-entry.js` lists the parts of three.js that are used. To rebuild the bundle after adding one, in that folder:
 
+    npm install --no-save three@0.186.1 esbuild
     npx esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --outfile=three.min.js
 
 ## How close it is

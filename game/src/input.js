@@ -50,7 +50,7 @@ class Input {
       // past full lock the middle follows the thumb, so turning back works at once
       if (raw > 1) thumb.from = event.clientX - range; else if (raw < -1) thumb.from = event.clientX + range;
       thumb.value = clamp(raw, -1, 1);
-      if (Math.abs(raw) > 0.12) { thumb.moved = true; this.steered = true; }
+      if (Math.abs(raw) > GAME.controls.tapSlack) { thumb.moved = true; this.steered = true; }
     });
     const end = event => {
       if (event.pointerId !== thumb.id) return;
@@ -59,7 +59,7 @@ class Input {
     };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); zone.addEventListener('lostpointercapture', end);
   }
-  range() { return GAME.controls.thumbRange * Math.min(1.25, Math.max(0.8, Math.min(innerWidth, innerHeight) / 390)); }
+  range() { const C = GAME.controls; return C.thumbRange * clamp(Math.min(innerWidth, innerHeight) / C.thumbScreen, C.thumbScale[0], C.thumbScale[1]); }
 
   // Pedals and buttons share one handler, so a thumb can roll from gas to brake without lifting.
   bindButtons() {
