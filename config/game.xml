@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Every number the driving game uses. The car's own dimensions and materials are in car.xml.
+  Every number the driving game uses, whichever car is driven. What belongs to one car (its shape, engine, springs, sound,
+  dials and paints) is in that car's own file, golf.xml or crx.xml.
 
   Units are metres, seconds, kilograms, newtons and degrees unless a key says otherwise.
   "1 2 3" is a list of numbers, "1,2 3,4" a list of points. Colours are sRGB hex values.
   World directions: x and z lie on the ground, y points up. After a change run: python3 golf/build.py
 -->
 <game>
+  <!-- the cars, in the order the start screen offers them. Each has a file of that name in config/ -->
+  <cars>golf crx</cars>
+
   <light>
     <!-- direction the light comes from: 0 = +z, 90 = +x -->
     <sunAzimuth>226</sunAzimuth>
@@ -19,8 +23,7 @@
     <exposure>1</exposure>
     <!-- how quickly the light on the car follows when it drives into the shade and out again -->
     <shadeSpeed>18</shadeSpeed>
-    <!-- "from" lists the car's materials that throw a shadow; the small and hidden parts would only cost time -->
-    <carShadow><from>paint plastic tyre steel cabin seat headliner</from><size>9</size><pixels>1024</pixels><softness>2.2</softness><bias>-0.0006</bias><normalBias>0.018</normalBias><distance>24</distance></carShadow>
+    <carShadow><size>9</size><pixels>1024</pixels><softness>2.2</softness><bias>-0.0006</bias><normalBias>0.018</normalBias><distance>24</distance></carShadow>
   </light>
 
   <haze>
@@ -273,144 +276,28 @@
     <woodsTo>120</woodsTo>
   </backdrop>
 
-  <!--
-    The car on the road. Sized to match the 1990 GTI 8V: about 82 kW, 0 to 100 km/h in 9.7 s, 191 km/h.
-    "aids" below are the driving helps that can be switched off in the settings.
-  -->
-  <vehicle>
+  <!-- how the world acts on any car -->
+  <physics>
     <gravity>9.81</gravity>
     <stepsPerSecond>240</stepsPerSecond>
-    <!-- with a driver on board -->
-    <mass>1000</mass>
-    <frontWeight>0.61</frontWeight>
-    <centreHeight>0.52</centreHeight>
-    <!-- resistance to turning about the left, up and forward axes, kg m2 -->
-    <inertia>1350 1450 420</inertia>
-    <wheelInertia>0.95</wheelInertia>
+    <airDensity>1.2</airDensity>
     <dropSpeed>1.6</dropSpeed>
     <!-- a wheel finds the ground while at least this much of it faces up; springs squash to this many times their normal travel -->
     <standsFrom>0.25</standsFrom><squash>1.6</squash>
     <!-- how quickly the wheels on screen follow the springs -->
     <wheelFollow>30</wheelFollow>
     <accelSmooth>14</accelSmooth>
-
-    <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip.
-         brakeByLoad 1 = the brake eases off as the wheel gets lighter, like the valve on the car's rear axle -->
-    <frontAxle>
-      <spring>25500</spring><damperIn>1900</damperIn><damperOut>2900</damperOut><antiRoll>6000</antiRoll>
-      <droop>0.095</droop><bump>0.07</bump><bumpStop>140000</bumpStop>
-      <brake>1250</brake><brakeByLoad>0</brakeByLoad><peakAngle>8.4</peakAngle><grip>0.98</grip>
-    </frontAxle>
-    <rearAxle>
-      <spring>19500</spring><damperIn>1500</damperIn><damperOut>2300</damperOut><antiRoll>13500</antiRoll>
-      <droop>0.085</droop><bump>0.08</bump><bumpStop>120000</bumpStop>
-      <brake>545</brake><brakeByLoad>1</brakeByLoad><peakAngle>7.2</peakAngle><grip>1.03</grip>
-    </rearAxle>
-
-    <tyres>
-      <peakSlip>0.11</peakSlip>
-      <!-- share of the grip left when fully sliding -->
-      <slide>0.8</slide>
-      <!-- grip lost for each extra parked-load a tyre carries, and the limits of that effect -->
-      <loadFade>0.12</loadFade><leastGrip>0.78</leastGrip><mostGrip>1.1</mostGrip>
-      <lowSpeed>3</lowSpeed>
-      <squealAt>4</squealAt>
-      <!-- share of the grip, squared, that braking and pulling keep in the hardest corner -->
-      <leastPull>0.04</leastPull>
-      <!-- aids: share of the available grip that brakes and engine may use -->
-      <brakeAid>0.97</brakeAid>
-      <!-- a pedal on a screen is all or nothing, so without aids it stops just short of locking the wheels on a straight -->
-      <brakeWithoutAids>0.82</brakeWithoutAids>
-      <pullAid>1.12</pullAid>
-      <!-- once a wheel slips this many times more than is best for grip, the engine may use only this share -->
-      <spinFrom>1.6</spinFrom><spinTo>3.2</spinTo><pullAidSpinning>0.86</pullAidSpinning>
-      <pullAidBelow>40</pullAidBelow>
-    </tyres>
-
     <!-- drag is a share of the weight on the wheel; dragPerSpeed adds to it for each m/s -->
     <ground>
       <asphalt><grip>1</grip><drag>0.013</drag><dragPerSpeed>0</dragPerSpeed></asphalt>
       <shoulder><grip>0.8</grip><drag>0.02</drag><dragPerSpeed>0.0005</dragPerSpeed></shoulder>
       <grass><grip>0.62</grip><drag>0.05</drag><dragPerSpeed>0.0052</dragPerSpeed></grass>
     </ground>
-
-    <!-- dragArea is set so the car tops out at the 191 km/h quoted for the 8-valve GTI -->
-    <air><density>1.2</density><dragArea>0.72</dragArea></air>
-
-    <engine>
-      <!-- rpm,Nm at full throttle -->
-      <torque>0,60 800,100 1500,126 2000,139 2500,148 3000,153 3500,154 4000,152 4500,149 5000,145 5500,141 6000,127 6500,106 6900,70 7200,0</torque>
-      <idle>870</idle>
-      <idleHelp>0.35</idleHelp>
-      <limit>6700</limit>
-      <limitGap>220</limitGap>
-      <inertia>0.16</inertia>
-      <!-- engine braking in Nm: fixed part and part for each rpm -->
-      <dragFixed>14</dragFixed>
-      <dragPerRpm>0.0052</dragPerRpm>
-      <response>11</response>
-    </engine>
-
-    <gears>
-      <ratios>3.45 2.12 1.44 1.13 0.91</ratios>
-      <reverse>3.17</reverse>
-      <final>3.67</final>
-      <efficiency>0.9</efficiency>
-      <shiftTime>0.24</shiftTime>
-      <shiftGap>0.7</shiftGap>
-      <!-- automatic changes, in rpm: gentle driving to flat out -->
-      <upEasy>2700</upEasy><upHard>6250</upHard>
-      <downEasy>1350</downEasy><downHard>3400</downHard>
-      <upLeaning>6100</upLeaning>
-      <!-- no upshift while cornering harder than this, m/s2 -->
-      <holdInCorners>4.6</holdInCorners>
-      <brakeUrge>0.55</brakeUrge>
-      <!-- clutch: Nm it can carry, where it starts to bite, and when it locks up -->
-      <clutch>260</clutch>
-      <clutchPerSlip>14</clutchPerSlip>
-      <biteFrom>950</biteFrom><biteFull>2900</biteFull>
-      <lockAbove>1150</lockAbove><lockWithin>140</lockWithin>
-      <!-- limited slip between the front wheels, Nm per rad/s and at most -->
-      <diffLock>22</diffLock><diffMax>240</diffMax>
-      <standstill>0.7</standstill>
-      <reverseAfter>0.55</reverseAfter>
-      <reversePower>0.7</reversePower>
-      <reverseBelow>2.5</reverseBelow>
-      <holdBelow>0.8</holdBelow><hold>0.35</hold>
-      <!-- slower than this with the brake on, the car stands completely still -->
-      <parkedBelow>0.12</parkedBelow>
-      <!-- a pedal counts as pressed above the first and as let go below the second -->
-      <pedalOn>0.1</pedalOn><pedalOff>0.02</pedalOff>
-    </gears>
-
-    <steering>
-      <!-- turns of the wheel in the cabin for each turn of the front wheels -->
-      <wheelTurns>9</wheelTurns>
-      <lock>32</lock>
-      <!-- cornering, in g, that full steering asks for at speed, plus some spare degrees -->
-      <sideways>0.92</sideways>
-      <spare>5.4</spare>
-      <spareWithoutAids>8</spareWithoutAids>
-      <rate>150</rate>
-      <!-- aids: opposite lock when the back slides, and a limit on how fast the car may spin -->
-      <help>0.75</help>
-      <helpFrom>3.5</helpFrom>
-      <helpAbove>5</helpAbove>
-      <helpAfterHandbrake>0.45</helpAfterHandbrake>
-      <spinLimit>1.12</spinLimit>
-      <spinHelp>9000</spinHelp>
-    </steering>
-    <handbrake>1500</handbrake>
-
-    <!-- points of the body that can touch the ground: left, up, forward from the model's origin -->
-    <hull>0.72,0.24,1.93 -0.72,0.24,1.93 0.72,0.27,-1.9 -0.72,0.27,-1.9 0.76,0.22,0 -0.76,0.22,0 0.52,1.37,0.35 -0.52,1.37,0.35 0.52,1.38,-1.25 -0.52,1.38,-1.25 0.78,0.85,1.2 -0.78,0.85,1.2 0.78,0.9,-1.6 -0.78,0.9,-1.6</hull>
-    <hullSpring>90000</hullSpring>
-    <hullDamper>5200</hullDamper>
-    <hullGrip>0.45</hullGrip><hullSlow>0.5</hullSlow>
-    <!-- points higher above the ground than this can't be touching it -->
+    <!-- the body scraping along the ground: stiffness, damping, friction and the speed below which that friction fades -->
+    <hullSpring>90000</hullSpring><hullDamper>5200</hullDamper><hullGrip>0.45</hullGrip><hullSlow>0.5</hullSlow>
+    <!-- points of the body higher above the ground than this can't be touching it -->
     <hullCheck>6</hullCheck>
-    <cornerRound>0.22</cornerRound>
-  </vehicle>
+  </physics>
 
   <quality>
     <anisotropy>8</anisotropy>
@@ -541,17 +428,9 @@
   <!-- fixed obstacles -->
   <solids><cell>16</cell><reach>3.2</reach><wall>0.2</wall><trunk>0.95</trunk><bounce>0.18</bounce><rub>0.32</rub><railRub>0.12</railRub></solids>
 
-  <!-- paint on the start screen. The names are Volkswagen's from that time; the screen colours are matched by eye -->
-  <paints>
-    <tornado><name>Tornado Red</name><color>#b3121b</color><metallic>0</metallic><roughness>0.34</roughness></tornado>
-    <alpine><name>Alpine White</name><color>#dedfda</color><metallic>0</metallic><roughness>0.34</roughness></alpine>
-    <helios><name>Helios Blue</name><color>#1c3f86</color><metallic>0.45</metallic><roughness>0.38</roughness></helios>
-    <black><name>Black</name><color>#0a0a0c</color><metallic>0</metallic><roughness>0.3</roughness></black>
-  </paints>
-
   <!-- what the player can change, and how the game starts out -->
   <choices>
-    <paint>tornado</paint>
+    <car>crx</car>
     <units>kmh</units>
     <gears>automatic</gears>
     <steering>wheel</steering>
@@ -572,13 +451,11 @@
     <dialPixels>256</dialPixels>
     <!-- mm that the dials, their needles and hubs stand in front of each other -->
     <dialLift>3.5</dialLift><needleLift>1</needleLift><hubLift>0.8</hubLift><hubThick>1.6</hubThick>
-    <!-- the small display between the dials: width and height in mm, how far below the middle of the dials, and its colours -->
-    <display><wide>58</wide><high>25</high><drop>6</drop><back>#8e9a86</back><ink>#16190f</ink><pixels>256</pixels><textSize>0.82</textSize><speedAt>0.62 0.55</speedAt><gearAt>0.83 0.55</gearAt></display>
-    <!-- panels whose backs can be seen from inside, and the colour of those backs -->
-    <undersideOf>paint plastic</undersideOf>
+    <!-- the small display between the dials: width and height in mm, and its colours. Each car says how far below the middle of the dials it sits -->
+    <display><wide>58</wide><high>25</high><back>#8e9a86</back><ink>#16190f</ink><pixels>256</pixels><textSize>0.82</textSize><speedAt>0.62 0.55</speedAt><gearAt>0.83 0.55</gearAt></display>
+    <!-- the colour of the backs of panels that can be seen from inside -->
     <underside>#070708</underside>
-    <!-- the baked contact shading is made for looking in from outside, so these get more light when sitting inside -->
-    <brighten>cabin seat seatCheck headliner rubber gauge</brighten>
+    <!-- the baked contact shading is made for looking in from outside, so the cabin gets more light when sitting inside -->
     <lightInside>2.6</lightInside>
   </cabin>
 
@@ -596,10 +473,8 @@
     <!-- half the distance between the two dials on the screen -->
     <apart>1.03</apart>
     <!-- sizes and places as shares of the dial's radius: the label in the cabin; the number and the word under it on the screen -->
+    <camLamp><size>0.2</size><at>-0.3</at><dark>#33353a</dark><light>#ff5030</light></camLamp>
     <labelSize>0.2</labelSize><labelAt>0.52</labelAt><numberSize>0.42</numberSize><numberAt>0.45</numberAt><underAt>0.78</underAt>
-    <kmh><unit>km/h</unit><under>km/h</under><top>220</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.225</figureSize><redFrom>999</redFrom></kmh>
-    <mph><unit>mph</unit><under>mph</under><top>140</top><major>20</major><minor>10</minor><figure>20</figure><figureSize>0.215</figureSize><redFrom>999</redFrom></mph>
-    <revs><unit>x1000</unit><under>gear</under><top>8</top><major>1</major><minor>0.5</minor><figure>1</figure><figureSize>0.26</figureSize><redFrom>6.5</redFrom></revs>
   </dials>
 
   <!-- black marks from sliding tyres: "from" and "full" are how much slide starts them and makes them darkest -->
@@ -621,6 +496,16 @@
     <fadeIn>9</fadeIn><fadeOut>1.5</fadeOut><nearFade>0.4 2.2</nearFade><largest>420</largest>
   </puffs>
 
+  <!-- a lick of flame at the exhaust with each pop: metres, seconds, and the colours from its root to its tip -->
+  <flame>
+    <length>0.34</length><width>0.15</width><vary>0.55 1.15</vary><time>0.075</time>
+    <root>#bcd4ff</root><middle>#ffc25a</middle><tip>#ff5a14</tip>
+    <!-- the engine counts as pulling above the first share of full throttle, and the gas as closed below the second -->
+    <pulling>0.7</pulling><closed>0.25</closed>
+    <!-- how strong each pop is, at random between these -->
+    <strength>0.45 1</strength>
+  </flame>
+
   <!-- distances in metres, angles in radians unless they are fields of view (degrees) -->
   <camera>
     <far>9000</far>
@@ -628,9 +513,9 @@
     <squareAspect>0.86</squareAspect><tallest>84</tallest>
     <!-- very wide screens show no more than this from side to side -->
     <widest>92</widest>
-    <orbit><near>0.3</near><from>38</from><speed>0.11</speed><pitch>0.17</pitch><lowest>0.02</lowest><highest>1.2</highest><clear>0.35</clear><distance>6.4</distance><portrait>1.12</portrait><aim>0.62</aim><fov>38</fov></orbit>
+    <orbit><near>0.3</near><from>38</from><speed>0.11</speed><pitch>0.17</pitch><lowest>0.02</lowest><highest>1.2</highest><clear>0.35</clear><portrait>1.2</portrait><fov>38</fov></orbit>
     <chase>
-      <near>0.3</near><distance>5.3</distance><portrait>1.14</portrait><pitch>0.2</pitch><aim>0.98</aim><ahead>0.5</ahead>
+      <near>0.3</near><portrait>1.14</portrait><pitch>0.2</pitch><ahead>0.5</ahead>
       <fov>48</fov><speedFov>12</speedFov><speedDistance>0.0035</speedDistance>
       <!-- how quickly the view swings round behind the car, follows hills and gives way to acceleration -->
       <swing>5.2</swing><rise>9</rise><lag>3.2</lag><stretch>0.06</stretch><lagBraking>8</lagBraking><lagPulling>5</lagPulling>
@@ -639,7 +524,7 @@
       <!-- 1 = look where the car is sliding to, 0 = look where it points; from and in full above these speeds -->
       <followPath>0.55</followPath><pathFrom>2</pathFrom><pathFull>8</pathFull>
     </chase>
-    <bonnet><near>0.09</near><at>0 1.12 0.95</at><fov>56</fov><speedFov>9</speedFov><down>-0.03</down><intoBend>0.1</intoBend><lean>0.001 0.002 0.002</lean></bonnet>
+    <bonnet><near>0.09</near><fov>56</fov><speedFov>9</speedFov><down>-0.03</down><intoBend>0.1</intoBend><lean>0.001 0.002 0.002</lean></bonnet>
     <cockpit><near>0.13</near><fov>60</fov><speedFov>5</speedFov><down>-0.07</down><intoBend>0.3</intoBend><lean>0.005 0.003 0.006</lean></cockpit>
     <!-- "speedFov" widens the view between these speeds in km/h; "lean" moves the head for each m/s2, up to the most -->
     <speedFovFrom>20</speedFovFrom><speedFovFull>190</speedFovFull><leanMost>9</leanMost><leanSpeed>9</leanSpeed>
@@ -713,33 +598,14 @@
     <!-- how long sounds take to follow the car, the pitch of the engine and the mute switch, in seconds -->
     <follow>0.03</follow><quick>0.012</quick><fade>0.06</fade>
     <pressFrom>-14</pressFrom><pressRatio>5</pressRatio>
-    <engine>
-      <!-- one loop is made for each of these engine speeds -->
-      <loops>850 1500 2400 3500 4800 6400</loops>
-      <cycles>8</cycles>
-      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough><detune>0.015</detune><attack>0.00025</attack>
-      <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
-      <slowest>500</slowest><fastest>7200</fastest><fullAt>6500</fullAt>
-      <!-- pitches the exhaust rings at: Hz, seconds it rings, level. Phone speakers play little below 300 Hz, so the middle is strong -->
-      <rings>62,0.022,0.3 118,0.016,0.5 205,0.012,0.85 345,0.009,1 590,0.006,0.85 980,0.004,0.6 1750,0.0022,0.36 2900,0.0014,0.16</rings>
-      <rasp>1.3</rasp>
-      <puff>0.004</puff><puffLevel>0.16</puffLevel>
-      <loudness>0.2</loudness>
-      <idleLevel>0.55</idleLevel><topLevel>1</topLevel><coasting>0.42</coasting>
-      <!-- muffler: cut-off in Hz off and on the throttle, plus some for each rpm -->
-      <dull>750</dull><bright>2300</bright><brighterPerRpm>0.34</brighterPerRpm><focus>0.5</focus>
-      <insideLevel>0.85</insideLevel><insideTone>0.55</insideTone>
-    </engine>
     <!-- "focus" is how narrow a noise's band is; "shift" moves its pitch between quiet and loud; "full" is the speed, in m/s, where it is loudest -->
-    <intake><pitch>520</pitch><focus>0.9</focus><shift>0.6 1.5</shift><level>0.05</level></intake>
     <squeal><low>860</low><high>1310</high><focus>7</focus><highFocus>9.8</highFocus><from>0.1</from><over>0.9</over><level>1.3</level><highLevel>0.6</highLevel><speed>14</speed><shift>0.92 1.12</shift><wobble>0.02</wobble><wobblePace>23</wobblePace></squeal>
     <road><pitch>420</pitch><focus>0.7</focus><full>45</full><level>0.2</level></road>
     <grass><pitch>300</pitch><focus>0.8</focus><full>18</full><level>0.5</level></grass>
     <wind><pitch>620</pitch><focus>0.5</focus><full>53</full><most>1.2</most><inside>0.6</inside><level>0.17</level></wind>
     <scrape><pitch>1900</pitch><focus>1.2</focus><full>14</full><level>0.3</level></scrape>
-    <horn><pitches>415 520</pitches><tone>1700</tone><level>0.13</level></horn>
     <!-- hits: "from" and "full" are speeds in m/s that can just be heard and are loudest -->
-    <knock><pitch>105</pitch><dull>420</dull><sharp>3200</sharp><level>0.72</level><from>0.7</from><full>11</full><gap>0.09</gap><faintest>0.04</faintest>
+    <knock><focus>1</focus><pitch>105</pitch><dull>420</dull><sharp>3200</sharp><level>0.72</level><from>0.7</from><full>11</full><gap>0.09</gap><faintest>0.04</faintest>
       <!-- how sharp each kind of hit sounds, 0 to 1. Things lighter than fullMass are quieter, heavier than softMass duller -->
       <rail>0.75</rail><wall>0.35</wall><light>0.85</light><soft>0.1</soft><fullMass>12</fullMass><softMass>60</softMass>
       <!-- seconds a dull and a sharp hit ring, the thump lasts and its pitch falls, and the pitch it ends on -->

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Honda CR-X 1.6 VTEC, second generation (1990), street tuned: every number the Blender build uses.
+  Honda CR-X 1.6 VTEC, second generation (1990), street tuned: every number about this car. First its shape, for Blender;
+  then, from "drive" on, how it drives, sounds and looks in the game.
 
   Units are millimetres unless a key says otherwise. Point lists are "a,b" or "a,b,cornerRadius".
   Axes used by the outlines:
@@ -9,6 +10,15 @@
   Outlines were traced from the drawing named in the README, heights checked against photographs.
 -->
 <car>
+  <!-- the name on the start screen, the short one on its buttons, and the line under it -->
+  <words>
+    <name>Honda CR-X</name>
+    <short>CR-X</short>
+    <line>1.6 VTEC, 1990. Lowered, caged and happy at 8,000 rpm.</line>
+  </words>
+  <!-- the files in model/ that the Blender build saves and the game uses -->
+  <model>honda-crx</model>
+
   <dimensions>
     <length>3800</length>
     <width>1675</width>
@@ -176,7 +186,7 @@
     <tailCorner>527,985 567,944 607,903 646,861 673,828 695,799</tailCorner>
     <!-- light band, h on the tail, then its front edge on the side, s,h -->
     <lampBand><top>802</top><bottom>652</bottom></lampBand>
-    <lampEnd>2699,784,30 2691,666,12 2796,620,16</lampEnd>
+    <lampEnd>2699,784,30 2691,668,12 2790,653,14</lampEnd>
     <!-- black borders printed on the glass, seen from inside its edge -->
     <screenBorder>24</screenBorder>
     <tailBorder>40</tailBorder>
@@ -244,14 +254,14 @@
   <skirt><profile>-3,395 6,391 9,384 10,352 13,322 20,296 30,276 34,262 32,250 20,243 -60,243</profile><gap>5</gap></skirt>
 
   <badges>
-    <!-- top width, bottom width, height, bar width -->
-    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>8.5</stroke><relief>5</relief></h>
+    <!-- the maker's sign: top width, bottom width, height, widths of its frame and of the strokes of the H, gap between them -->
+    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>9</stroke><gap>1.8</gap><relief>5</relief></h>
     <frontAt>626</frontAt>
     <rearAt>852</rearAt>
     <crx><text>CRX</text><w>0</w><h>727</h><width>198</width><height>37</height><relief>3</relief><slant>0.18</slant></crx>
     <vtec><text>VTEC</text><w>0</w><h>692</h><width>94</width><height>15</height><relief>2.4</relief><slant>0.18</slant></vtec>
     <maker><text>HONDA</text><w>585</w><h>822</h><width>66</width><height>14</height><relief>1.2</relief><slant>0</slant></maker>
-    <side><text>DOHC VTEC</text><s>1590</s><h>470</h><width>250</width><height>24</height><relief>1</relief><slant>0.18</slant></side>
+    <side><text>DOHC VTEC</text><s>1590</s><h>470</h><width>250</width><height>24</height><relief>1</relief><slant>0.18</slant><material>plastic</material></side>
     <lock><w>150</w><h>723</h><radius>13</radius></lock>
   </badges>
 
@@ -342,7 +352,7 @@
     <headPiece><width>262</width><height>150</height><out>10</out></headPiece>
     <dash><front>470</front><rear>846</rear><top>878</top><bottom>560</bottom><halfWidth>690</halfWidth></dash>
     <!-- dialGap: each dial's distance from the middle; dialOut, dialDrop: how far the faces stand out and sit below the middle of the hood -->
-    <binnacle><w>345</w><width>430</width><height>108</height><depth>190</depth><dialGap>96</dialGap><dialRadius>44</dialRadius><dialOut>8.5</dialOut><dialDrop>16</dialDrop><smallRadius>17</smallRadius></binnacle>
+    <binnacle><w>345</w><width>430</width><height>108</height><depth>190</depth><dialGap>96</dialGap><dialRadius>44</dialRadius><dialOut>8.5</dialOut><dialDrop>16</dialDrop><smallRadius>16</smallRadius><smallUp>17</smallUp><smallSide>21</smallSide><displayDrop>23</displayDrop></binnacle>
     <!-- three extra gauges on top of the dashboard -->
     <pod><w>40</w><gap>78</gap><radius>28</radius><depth>54</depth><s>812</s><h>918</h></pod>
     <console><width>190</width><from>800</from><to>1560</to><top>468</top></console>
@@ -404,4 +414,200 @@
     <!-- rounds of evening out the grain that the rays leave -->
     <aoSmooth>3</aoSmooth>
   </shading>
+
+  <!--
+    How the car drives. The standard 1.6 VTEC of 1990 had 150 hp, 0 to 100 km/h in 7.2 s and 222 km/h; this one is lightly
+    tuned to about 128 kW (175 hp), with stiffer springs, sticky tyres and a limited-slip differential.
+    Units from here on are metres, seconds, kilograms, newtons and degrees unless a key says otherwise.
+    "aids" below are the driving helps that can be switched off in the settings.
+  -->
+  <drive>
+    <!-- with a driver on board -->
+    <mass>1020</mass>
+    <frontWeight>0.61</frontWeight>
+    <centreHeight>0.45</centreHeight>
+    <!-- resistance to turning about the left, up and forward axes, kg m2 -->
+    <inertia>1200 1300 360</inertia>
+    <wheelInertia>0.85</wheelInertia>
+
+    <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip.
+         brakeByLoad 1 = the brake eases off as the wheel gets lighter, like the valve on the car's rear axle -->
+    <frontAxle>
+      <spring>36000</spring><damperIn>2500</damperIn><damperOut>3700</damperOut><antiRoll>8000</antiRoll>
+      <droop>0.07</droop><bump>0.05</bump><bumpStop>170000</bumpStop>
+      <brake>1400</brake><brakeByLoad>0</brakeByLoad><peakAngle>7.6</peakAngle><grip>1.08</grip>
+    </frontAxle>
+    <rearAxle>
+      <spring>29000</spring><damperIn>2000</damperIn><damperOut>3000</damperOut><antiRoll>17000</antiRoll>
+      <droop>0.065</droop><bump>0.055</bump><bumpStop>150000</bumpStop>
+      <brake>590</brake><brakeByLoad>1</brakeByLoad><peakAngle>6.6</peakAngle><grip>1.1</grip>
+    </rearAxle>
+
+    <tyres>
+      <peakSlip>0.1</peakSlip>
+      <!-- share of the grip left when fully sliding -->
+      <slide>0.8</slide>
+      <!-- grip lost for each extra parked-load a tyre carries, and the limits of that effect -->
+      <loadFade>0.12</loadFade><leastGrip>0.78</leastGrip><mostGrip>1.1</mostGrip>
+      <lowSpeed>3</lowSpeed>
+      <squealAt>4</squealAt>
+      <!-- share of the grip, squared, that braking and pulling keep in the hardest corner -->
+      <leastPull>0.04</leastPull>
+      <!-- aids: share of the available grip that brakes and engine may use -->
+      <brakeAid>0.97</brakeAid>
+      <!-- a pedal on a screen is all or nothing, so without aids it stops just short of locking the wheels on a straight -->
+      <brakeWithoutAids>0.82</brakeWithoutAids>
+      <pullAid>1.12</pullAid>
+      <!-- once a wheel slips this many times more than is best for grip, the engine may use only this share -->
+      <spinFrom>1.6</spinFrom><spinTo>3.2</spinTo><pullAidSpinning>0.86</pullAidSpinning>
+      <pullAidBelow>40</pullAidBelow>
+    </tyres>
+
+    <!-- with the lip, the wing and the wide tyres; m2 -->
+    <dragArea>0.65</dragArea>
+
+    <engine>
+      <!-- rpm,Nm at full throttle. The step at 5500 is the change to the second camshaft -->
+      <torque>0,50 800,90 1500,112 2000,122 2500,130 3000,136 3500,139 4000,140 4500,139 5000,135 5400,130 5600,150 6000,155 6500,159 7000,161 7500,159 7900,155 8200,147 8400,118 8700,0</torque>
+      <idle>900</idle>
+      <idleHelp>0.35</idleHelp>
+      <limit>8250</limit>
+      <limitGap>180</limitGap>
+      <inertia>0.088</inertia>
+      <!-- engine braking in Nm: fixed part and part for each rpm -->
+      <dragFixed>13</dragFixed>
+      <dragPerRpm>0.0046</dragPerRpm>
+      <response>20</response>
+      <!-- rpm where the engine changes to its second, wilder camshaft, and where it changes back. 0 0 = it has only one -->
+      <secondCam>5500 5250</secondCam>
+      <!-- pops from the exhaust when the gas closes above popsFrom rpm: the fewest and the most, and the seconds they come in. 0 0 = none -->
+      <pops>2 5</pops><popsFrom>5600</popsFrom><popsWithin>0.55</popsWithin>
+    </engine>
+
+    <gears>
+      <ratios>3.166 2.052 1.416 1.103 0.87</ratios>
+      <reverse>3</reverse>
+      <final>4.266</final>
+      <efficiency>0.9</efficiency>
+      <shiftTime>0.15</shiftTime>
+      <shiftGap>0.6</shiftGap>
+      <!-- automatic changes, in rpm: gentle driving to flat out -->
+      <upEasy>3000</upEasy><upHard>7950</upHard>
+      <downEasy>1500</downEasy><downHard>4600</downHard>
+      <upLeaning>7800</upLeaning>
+      <!-- no upshift while cornering harder than this, m/s2 -->
+      <holdInCorners>5</holdInCorners>
+      <brakeUrge>0.6</brakeUrge>
+      <!-- clutch: Nm it can carry, where it starts to bite, and when it locks up -->
+      <clutch>290</clutch>
+      <clutchPerSlip>14</clutchPerSlip>
+      <biteFrom>1050</biteFrom><biteFull>3600</biteFull>
+      <!-- with the gas right down in first gear, how many rpm later the clutch is fully closed, and how gently it begins. 0 0 = the same as always -->
+      <launchRevs>5600</launchRevs><launchCurve>0.4</launchCurve>
+      <lockAbove>1200</lockAbove><lockWithin>140</lockWithin>
+      <!-- limited slip between the front wheels, Nm per rad/s and at most -->
+      <diffLock>34</diffLock><diffMax>380</diffMax>
+      <standstill>0.7</standstill>
+      <reverseAfter>0.55</reverseAfter>
+      <reversePower>0.7</reversePower>
+      <reverseBelow>2.5</reverseBelow>
+      <holdBelow>0.8</holdBelow><hold>0.35</hold>
+      <!-- slower than this with the brake on, the car stands completely still -->
+      <parkedBelow>0.12</parkedBelow>
+      <!-- a pedal counts as pressed above the first and as let go below the second -->
+      <pedalOn>0.1</pedalOn><pedalOff>0.02</pedalOff>
+    </gears>
+
+    <steering>
+      <!-- turns of the wheel in the cabin for each turn of the front wheels -->
+      <wheelTurns>8</wheelTurns>
+      <lock>31</lock>
+      <!-- cornering, in g, that full steering asks for at speed, plus some spare degrees -->
+      <sideways>1.02</sideways>
+      <spare>4.8</spare>
+      <spareWithoutAids>7.5</spareWithoutAids>
+      <rate>170</rate>
+      <!-- aids: opposite lock when the back slides, and a limit on how fast the car may spin -->
+      <help>0.75</help>
+      <helpFrom>4</helpFrom>
+      <helpAbove>5</helpAbove>
+      <helpAfterHandbrake>0.45</helpAfterHandbrake>
+      <spinLimit>1.22</spinLimit>
+      <spinHelp>8500</spinHelp>
+    </steering>
+    <handbrake>1500</handbrake>
+
+    <!-- points of the body that can touch the ground: left, up, forward from the model's origin -->
+    <hull>0.7,0.2,1.88 -0.7,0.2,1.88 0.7,0.24,-1.78 -0.7,0.24,-1.78 0.76,0.18,0 -0.76,0.18,0 0.5,1.18,0.1 -0.5,1.18,0.1 0.5,1.16,-0.8 -0.5,1.16,-0.8 0.77,0.74,1.15 -0.77,0.74,1.15 0.77,0.8,-1.4 -0.77,0.8,-1.4</hull>
+    <cornerRound>0.22</cornerRound>
+  </drive>
+
+  <!-- the engine's note, made in the browser from single firing pulses, and the horn -->
+  <sound>
+    <engine>
+      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run -->
+      <cycles>8</cycles>
+      <cylinders>1 0.93 0.98 0.9</cylinders><unsteady>0.012</unsteady><rough>0.07</rough><detune>0.012</detune><attack>0.0002</attack><puff>0.0035</puff>
+      <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
+      <slowest>600</slowest><fastest>8500</fastest><fullAt>8000</fullAt>
+      <!--
+        One voice for each camshaft. loops: one is made for each of these engine speeds. rings: the pitches the exhaust rings at,
+        as Hz, seconds it rings, level. Phone speakers play little below 300 Hz, so the middle is strong.
+      -->
+      <voices list="yes">
+        <voice>
+          <loops>900 1700 2700 4000 5400</loops>
+          <rings>78,0.02,0.32 150,0.015,0.55 265,0.011,0.95 430,0.008,1 720,0.0055,0.85 1200,0.0036,0.55 2100,0.002,0.3 3400,0.0013,0.12</rings>
+          <rasp>1.6</rasp><puffLevel>0.15</puffLevel><loudness>0.19</loudness>
+        </voice>
+        <voice>
+          <loops>5200 6100 7100 8200</loops>
+          <rings>120,0.014,0.2 250,0.01,0.55 440,0.0075,0.95 730,0.0055,1.15 1180,0.004,1.05 1900,0.0026,0.8 3050,0.0017,0.42 4600,0.0011,0.16</rings>
+          <rasp>2.3</rasp><puffLevel>0.24</puffLevel><loudness>0.25</loudness>
+        </voice>
+      </voices>
+      <idleLevel>0.55</idleLevel><topLevel>1</topLevel><coasting>0.42</coasting>
+      <!-- muffler: cut-off in Hz off and on the throttle, plus some for each rpm -->
+      <dull>900</dull><bright>2700</bright><brighterPerRpm>0.42</brighterPerRpm><focus>0.5</focus>
+      <insideLevel>0.88</insideLevel><insideTone>0.62</insideTone>
+    </engine>
+    <intake><pitch>640</pitch><focus>0.9</focus><shift>0.6 1.7</shift><level>0.085</level></intake>
+    <!-- one pop: a crack of noise around "pitch", that varies by these shares, and a thump falling "from" one pitch "to" another -->
+    <pop><level>0.6</level><pitch>1050</pitch><vary>0.7 1.35</vary><focus>0.7</focus><time>0.05</time><thump>0.8</thump><from>210</from><to>85</to></pop>
+    <horn><pitches>470 590</pitches><tone>1900</tone><level>0.12</level></horn>
+  </sound>
+
+  <!-- the scales of the dials, and which one is on the left. camLamp is a word that lights up in the rev counter on the second camshaft -->
+  <dials>
+    <order>revs speed</order>
+    <camLamp>VTEC</camLamp>
+    <kmh><unit>km/h</unit><under>km/h</under><top>240</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.22</figureSize><redFrom>999</redFrom></kmh>
+    <mph><unit>mph</unit><under>mph</under><top>160</top><major>20</major><minor>10</minor><figure>20</figure><figureSize>0.2</figureSize><redFrom>999</redFrom></mph>
+    <revs><unit>x1000</unit><under>gear</under><top>9</top><major>1</major><minor>0.5</minor><figure>1</figure><figureSize>0.25</figureSize><redFrom>8</redFrom></revs>
+  </dials>
+
+  <!-- where the game's cameras sit, in metres: distance and height they look at from outside; left, up and forward from mid-wheelbase over the bonnet -->
+  <views>
+    <orbitDistance>6.2</orbitDistance><orbitAim>0.55</orbitAim>
+    <chaseDistance>5</chaseDistance><chaseAim>0.88</chaseAim>
+    <bonnetAt>0 1.02 0.72</bonnetAt>
+  </views>
+
+  <!--
+    Lists of materials for the game. shadowFrom: they throw a shadow; the small and hidden parts would only cost time.
+    undersideOf: panels whose backs can be seen from the driver's seat. brighten: lit more strongly when sitting inside.
+  -->
+  <drawing>
+    <shadowFrom>paint bonnet plastic gloss tyre alloy cabin seat headliner</shadowFrom>
+    <undersideOf>paint bonnet plastic gloss</undersideOf>
+    <brighten>cabin seat seatCheck headliner rubber gauge cage</brighten>
+  </drawing>
+
+  <!-- paint to pick from; the first one is on the car at the start. The bonnet stays black -->
+  <paints>
+    <yellow><name>Yellow</name><color>#f3b714</color><metallic>0</metallic><roughness>0.3</roughness></yellow>
+    <white><name>White</name><color>#e2e2dc</color><metallic>0</metallic><roughness>0.32</roughness></white>
+    <red><name>Red</name><color>#b0101a</color><metallic>0</metallic><roughness>0.32</roughness></red>
+    <teal><name>Teal</name><color>#0b6f72</color><metallic>0.35</metallic><roughness>0.36</roughness></teal>
+  </paints>
 </car>

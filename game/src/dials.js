@@ -1,9 +1,10 @@
-// Black dials with white figures and a red-orange needle, after the ones in the car. Drawn for the screen and for the cabin.
+// Black dials with white figures and a red-orange needle, after the ones in the cars. Drawn for the screen and for the cabin.
 const DIAL_FONT = '"DIN Alternate", Bahnschrift, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
 
-function dialSpec(name, units) {
-  if (name === 'revs') return GAME.dials.revs;
-  return units === 'mph' ? GAME.dials.mph : GAME.dials.kmh;
+// The scale of one dial; `dials` is that part of the car's XML file.
+function dialSpec(dials, name, units) {
+  if (name === 'revs') return dials.revs;
+  return units === 'mph' ? dials.mph : dials.kmh;
 }
 
 // Clockwise angle from straight up, in radians.
@@ -48,9 +49,19 @@ function drawNeedle(g, x, y, r, angle) {
   g.restore();
 }
 
-// The pair on the screen: speed on the left, revs on the right, with the exact speed and the gear written in them.
+// A word in the upper half of the rev counter that lights up when the engine is on its second camshaft.
+function drawCamLamp(g, x, y, r, word, lit) {
+  const { size, at, dark, light } = GAME.dials.camLamp;
+  g.save();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${r * size}px ${DIAL_FONT}`;
+  g.fillStyle = lit ? light : dark; g.fillText(word, x, y + r * at);
+  g.restore();
+}
+
+// The pair on the screen, with the exact speed and the gear written in them.
 class ScreenDials {
   constructor(canvas) { this.canvas = canvas; this.g = canvas.getContext('2d'); this.last = ''; }
+  useCar(spec) { this.dials = spec.dials; }
   resize(units) {
     const box = this.canvas.getBoundingClientRect(), sharp = Math.min(window.devicePixelRatio || 1, GAME.dials.sharpest);
     this.units = units; this.last = '';
@@ -58,21 +69,23 @@ class ScreenDials {
     const width = Math.round(box.width * sharp), height = Math.round(box.height * sharp);
     this.canvas.width = width; this.canvas.height = height;
     const D = GAME.dials, r = this.r = Math.min(height / 2, width / (4 * D.apart)) - 1;
-    this.spots = { speed: [width / 2 - r * D.apart, height / 2], revs: [width / 2 + r * D.apart, height / 2] };
+    const names = this.dials.order.split(' ');
+    this.spots = { [names[0]]: [width / 2 - r * D.apart, height / 2], [names[1]]: [width / 2 + r * D.apart, height / 2] };
     const [face, g] = makeCanvas(width, height);
-    for (const name of ['speed', 'revs']) { const spec = dialSpec(name, units); drawDial(g, ...this.spots[name], r, spec, spec.under, D.underAt); }
+    for (const name of names) { const spec = dialSpec(this.dials, name, units); drawDial(g, ...this.spots[name], r, spec, spec.under, D.underAt); }
     this.face = face;
   }
-  draw(speed, rpm, gear) {
+  draw(speed, rpm, gear, wild) {
     if (!this.face) return;
-    const key = `${Math.round(speed * 4)}|${Math.round(rpm / 15)}|${gear}`;
+    const key = `${Math.round(speed * 4)}|${Math.round(rpm / 15)}|${gear}|${wild}`;
     if (key === this.last) return;
     this.last = key;
     const { g, r, spots } = this, D = GAME.dials;
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     g.drawImage(this.face, 0, 0);
-    drawNeedle(g, ...spots.speed, r, dialAngle(dialSpec('speed', this.units), speed));
-    drawNeedle(g, ...spots.revs, r, dialAngle(dialSpec('revs', this.units), rpm / 1000));
+    if (this.dials.camLamp) drawCamLamp(g, ...spots.revs, r, this.dials.camLamp, wild);
+    drawNeedle(g, ...spots.speed, r, dialAngle(dialSpec(this.dials, 'speed', this.units), speed));
+    drawNeedle(g, ...spots.revs, r, dialAngle(dialSpec(this.dials, 'revs', this.units), rpm / 1000));
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = D.figures;
     g.font = `700 ${r * D.numberSize}px ${DIAL_FONT}`;
     g.fillText(String(Math.round(speed)), spots.speed[0], spots.speed[1] + r * D.numberAt);

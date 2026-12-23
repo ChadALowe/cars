@@ -1,8 +1,9 @@
-"""Pack the Blender model, the XML settings and the game source into one offline page: golf/index.html
+"""Pack the Blender models, the XML settings and the game source into one offline page: golf/index.html
 
     python3 golf/build.py            (standard library only)
 
-Change the car in Blender, export it over model/golf-gti-mk2.glb, run this again and the game has the new car.
+Change a car in Blender, export it over its .glb in model/, run this again and the game has the new car.
+Which cars go in is the <cars> key of config/game.xml.
 """
 import base64, json, math, pathlib, struct, sys
 from array import array
@@ -85,25 +86,33 @@ def inline(text):
     return text.replace("</script", "<\\/script")
 
 
+def read_settings(name):
+    """The XML tree, and the text to put in the page."""
+    path = ROOT / "config" / f"{name}.xml"
+    tree = ElementTree.parse(path)                    # a typo in the XML should stop the build, not the game
+    text = path.read_text(encoding="utf8")
+    if "</script" in text:
+        sys.exit(f"{path} must not contain a closing script tag")
+    return tree, f'<script type="application/xml" id="{name}-xml">{text.strip()}</script>'
+
+
 def main():
-    model = ROOT / "model" / "golf-gti-mk2.glb"
-    layout, blob = pack_model(model)
-    settings = {}
-    for name in ("car", "game"):
-        path = ROOT / "config" / f"{name}.xml"
-        ElementTree.parse(path)                       # a typo in the XML should stop the build, not the game
-        text = path.read_text(encoding="utf8")
-        if "</script" in text:
-            sys.exit(f"{path} must not contain a closing script tag")
-        settings[name] = text.strip()
+    game, text = read_settings("game")
+    settings, models, sizes = [text], [], []
+    for name in game.findtext("cars").split():
+        tree, text = read_settings(name)
+        layout, blob = pack_model(ROOT / "model" / f"{tree.findtext('model')}.glb")
+        settings.append(text)
+        models.append(f'<script type="text/plain" id="{name}-model">{base64.b64encode(blob).decode()}</script>\n'
+                      f'<script type="application/json" id="{name}-layout">{json.dumps(layout, separators=(",", ":"))}</script>')
+        sizes.append(f"{name} {len(blob) / 1048576:.2f} MB")
 
     page = (GAME / "src" / "template.html").read_text(encoding="utf8")
     source = "\n".join((GAME / "src" / name).read_text(encoding="utf8") for name in SCRIPTS)
     blocks = {
         "<!--STYLE-->": "<style>\n" + (GAME / "src" / "style.css").read_text(encoding="utf8") + "</style>",
-        "<!--SETTINGS-->": "\n".join(f'<script type="application/xml" id="{name}-xml">{text}</script>' for name, text in settings.items()),
-        "<!--MODEL-->": f'<script type="text/plain" id="model-data">{base64.b64encode(blob).decode()}</script>\n'
-                        f'<script type="application/json" id="model-layout">{json.dumps(layout, separators=(",", ":"))}</script>',
+        "<!--SETTINGS-->": "\n".join(settings),
+        "<!--MODELS-->": "\n".join(models),
         "<!--THREE-->": "<script>" + inline((GAME / "vendor" / "three.min.js").read_text(encoding="utf8")) + "</script>",
         "<!--GAME-->": "<script>\n" + inline(source) + "\n</script>",
     }
@@ -113,7 +122,7 @@ def main():
         page = page.replace(marker, block)
     out = ROOT / "index.html"
     out.write_text(page, encoding="utf8")
-    print(f"built {out.relative_to(ROOT.parent)}: {len(page) / 1048576:.2f} MB, car data {len(blob) / 1048576:.2f} MB")
+    print(f"built {out.relative_to(ROOT.parent)}: {len(page) / 1048576:.2f} MB, car data: {', '.join(sizes)}")
 
 
 if __name__ == "__main__":

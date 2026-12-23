@@ -140,11 +140,11 @@ class Interior(Shared):
         P = self.within(np.c_[V[:, 1] + self.sc.mid, V[:, 0], V[:, 2] + self.sc.drop], 16.0)          # its front corners follow the windscreen
         me.vertices.foreach_set("co", self.sc.world(P).ravel())
         me.update()
-        # two small gauges between the big ones: temperature and fuel
+        # two small gauges between the big ones, temperature and fuel; the game's display sits below them
         r, bw, top, height = self.k("dash.rear"), self.k("binnacle.w"), self.k("dash.top"), self.k("binnacle.height")
-        small, out, drop = (self.k("binnacle." + q) for q in ("smallRadius", "dialOut", "dialDrop"))
-        for i, dh in enumerate((small + 3, -small - 3)):
-            put = self.t.frame_at(np.array([r + out, bw, top + height / 2 - drop + dh]), np.array([1.0, 0, 0]), (0, -1, 0))
+        small, up, side, out, drop = (self.k("binnacle." + q) for q in ("smallRadius", "smallUp", "smallSide", "dialOut", "dialDrop"))
+        for i, dw in enumerate((side, -side)):
+            put = self.t.frame_at(np.array([r + out, bw + dw, top + height / 2 - drop + up]), np.array([1.0, 0, 0]), (0, -1, 0))
             V, F = lathe([(0, 1), (small, 1), (small + 1.5, 2.5), (small + 3, 1), (small + 3, -4)], 22)
             self.sc.sheet(f"SmallGauge{i}", put(V), F, "gauge", "Interior", (1, 0, 0), 30)
 

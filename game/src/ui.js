@@ -23,11 +23,8 @@ class Screens {
     this.choices = choices; this.act = act; this.shown = 'loading'; this.toastEnds = 0; this.texts = new Map();
     this.game = byId('game');
     for (const button of document.querySelectorAll('[data-press]')) onPress(button, () => act(button.dataset.press));
-    this.paintChips();
-    for (const input of document.querySelectorAll('#panel input[type=radio], #paints input')) {
-      input.checked = choices.get(input.name) === input.value;
-      input.addEventListener('change', () => { if (input.checked) choices.set(input.name, input.value); });
-    }
+    for (const [name, spec] of Object.entries(CARS)) byId('cars').append(this.pick('car', name, [['name', spec.words.short]]));
+    for (const input of document.querySelectorAll('#panel input[type=radio]')) this.bind(input);
     const full = byId('fullscreen'), root = document.documentElement;
     full.hidden = !(document.fullscreenEnabled && root.requestFullscreen);
     full.addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => { full.hidden = true; }); });
@@ -36,18 +33,31 @@ class Screens {
     byId('settings').addEventListener('click', () => act('settings'));
     byId('resume').addEventListener('click', () => act('pause'));
     byId('restart').addEventListener('click', () => act('restart'));
+    byId('change').addEventListener('click', () => act('cars'));
     this.setTouch(matchMedia('(pointer: coarse)').matches);
     this.setSteering(choices.get('steering')); this.setGears(choices.get('gears'));
   }
 
-  paintChips() {
-    const holder = byId('paints');
-    for (const [id, paint] of Object.entries(GAME.paints)) {
-      const label = document.createElement('label'), input = document.createElement('input'), dot = document.createElement('span'), name = document.createElement('span');
-      input.type = 'radio'; input.name = 'paint'; input.value = id;
-      dot.className = 'dot'; dot.style.background = paint.color; name.className = 'name'; name.textContent = paint.name;
-      label.append(input, dot, name); holder.append(label);
-    }
+  bind(input) {
+    input.checked = this.choices.get(input.name) === input.value;
+    input.addEventListener('change', () => { if (input.checked) this.choices.set(input.name, input.value); });
+  }
+  // One thing to choose from: a radio button and some spans, each given as [class, words, background].
+  pick(what, value, parts) {
+    const label = document.createElement('label'), input = document.createElement('input');
+    input.type = 'radio'; input.name = what; input.value = value; this.bind(input); label.append(input);
+    for (const [kind, words, color] of parts) { const span = document.createElement('span'); span.className = kind; if (words) span.textContent = words; if (color) span.style.background = color; label.append(span); }
+    return label;
+  }
+
+  // The name, the line under it and the paints of the chosen car. The style sheet does the rest, by data-car.
+  useCar(name) {
+    if (this.game.dataset.car === name) return;
+    const { words, paints } = CARS[name];
+    this.game.dataset.car = name;
+    this.write('car-name', words.name); this.write('car-line', words.line);
+    for (const old of byId('paints').querySelectorAll('label')) old.remove();
+    for (const [id, paint] of Object.entries(paints)) byId('paints').append(this.pick('paint', id, [['dot', '', paint.color], ['name', paint.name]]));
   }
 
   setTouch(on) { this.touch = on; this.game.classList.toggle('with-touch', on); }
@@ -66,7 +76,7 @@ class Screens {
     for (const id of ['loading', 'start', 'hud', 'touch', 'panel']) byId(id).hidden = !visible.includes(id);
     byId('panel-title').textContent = name === 'menu' ? 'Paused' : 'Settings';
     byId('resume').textContent = name === 'menu' ? 'Drive on' : 'Done';
-    byId('restart').hidden = name !== 'menu';
+    byId('restart').hidden = byId('change').hidden = name !== 'menu';
     if (name === 'menu' || name === 'settings') { byId('panel').scrollTop = 0; byId('resume').focus({ preventScroll: true }); }
     else if (name === 'start' && !this.touch) byId('drive').focus({ preventScroll: true });
     else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();

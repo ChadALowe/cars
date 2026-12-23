@@ -243,7 +243,7 @@ class Shell:
         t, d = self.n("lampBand.top"), self.n("lampBand.bottom")
         inner = flat(self.rear.lift(np.array([self.o("tailCorner")[-1]], float)))[0]
         centre = flat(self.rear.lift(np.array([(0.0, d), (0.0, shelf)])))
-        lamp = self.even([(inner[0], t), *self.lamp_end(), (centre[0, 0], d)])
+        lamp = self.even([(inner[0], t), *self.lamp_end(), self.band_turn(d), (centre[0, 0], d)])
         under = self.even([(centre[1, 0], shelf), tuple(flat(self.side.lift(np.array([[joint, shelf]])))[0])])
         P = [self.side.lift(rear), self.side.lift(self.arc("quarterLow")), self.seam(), self.rear.lift(self.arc("tailCorner")),
              self.corner.lift(lamp), self.corner.lift(under), self.side.lift(self.even([(joint, shelf), (joint, low), (arch[-1, 0], low)])),
@@ -255,8 +255,11 @@ class Shell:
         flat = self.corner.flat
         t, d = self.n("lampBand.top"), self.n("lampBand.bottom")
         c = flat(self.rear.lift(np.array([(0.0, t), (0.0, d)])))
-        turn = flat(self.rear.lift(np.array([(self.o("tailCorner")[-1][0], t)])))[0]
-        return self.corner.lift(self.even([tuple(c[0]), tuple(turn), *self.lamp_end(), tuple(c[1])], True))
+        return self.corner.lift(self.even([tuple(c[0]), self.band_turn(t), *self.lamp_end(), self.band_turn(d), tuple(c[1])], True))
+
+    def band_turn(self, h):
+        """Where the light band's level edge at height h starts to go round the corner."""
+        return tuple(self.corner.flat(self.rear.lift(np.array([(self.o("tailCorner")[-1][0], h)])))[0])
 
     def lamp_end(self):
         """The light band's edge on the side of the car, in the flat coordinates of the corner."""

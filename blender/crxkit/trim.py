@@ -398,26 +398,23 @@ class Trim(Shared):
     # ---------------------------------------------------------------- badges
     def honda(self, name, put):
         """Rounded frame, wider at the top, with an H in it."""
-        top, bot, tall, rim, bar, relief = (self.c.n("badges.h." + k) for k in ("top", "bottom", "height", "rim", "stroke", "relief"))
-        o = lambda d, r: round_corners([(-bot / 2 + d, -tall / 2 + d, r), (bot / 2 - d, -tall / 2 + d, r), (top / 2 - d, tall / 2 - d, r), (-top / 2 + d, tall / 2 - d, r)], 3)
-        A, B = o(0, 11), o(rim, 7)
-        n = min(len(A), len(B))
-        A, B = A[:n], B[:n]
+        top, bot, tall, rim, bar, gap, relief = (self.c.n("badges.h." + k) for k in ("top", "bottom", "height", "rim", "stroke", "gap", "relief"))
+        o = lambda d, r: round_corners([(-bot / 2 + d, -tall / 2 + d, r), (bot / 2 - d, -tall / 2 + d, r), (top / 2 - d, tall / 2 - d, r), (-top / 2 + d, tall / 2 - d, r)], r * 0.35)
+        A, B = o(0, rim * 2.4), o(rim, rim * 1.5)                                  # the same number of points in both
+        n = len(A)
         z = np.full(n, relief)
         V = np.vstack([np.c_[A, z * 0 - 2], np.c_[A, z], np.c_[B, z], np.c_[B, z * 0 - 2]])
         F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(3) for i in range(n)]
         self.sc.hard(name + "Frame", put(V), F, "chrome", "Badges", angle=35)
-        x = lambda y: (bot + (top - bot) * (y / tall + 0.5)) / 2 - rim                    # inner edge of the frame at height y
-        lo, hi, V, F = -tall / 2 + rim - 0.5, tall / 2 - rim + 0.5, [], []
-        shapes = []
-        for k in (1, -1):
-            shapes.append([(k * (x(lo) - 4.5), lo), (k * (x(lo) - 4.5 - bar), lo), (k * (x(hi) - 3 - bar), hi), (k * (x(hi) - 3), hi)])
-        shapes.append([(-x(0) + 7, -bar * 0.4 - 1), (x(0) - 7, -bar * 0.4 - 1), (x(0) - 7, bar * 0.4 - 1), (-x(0) + 7, bar * 0.4 - 1)])
-        for q in shapes:
-            b = len(V)
-            V += [(*p, -2) for p in q] + [(*p, relief * 0.9) for p in q]
-            F += [(b, b + 1, b + 2, b + 3), (b + 4, b + 5, b + 6, b + 7)] + [(b + i, b + (i + 1) % 4, b + 4 + (i + 1) % 4, b + 4 + i) for i in range(4)]
-        self.sc.hard(name + "H", put(np.array(V, float)), F, "chrome", "Badges", angle=35)
+        x = lambda y: (bot + (top - bot) * (y / tall + 0.5)) / 2 - rim - gap      # outer edge of the H at height y
+        hi, mid = tall / 2 - rim - gap, bar * 0.42
+        half = [(x(-hi), -hi), (x(hi), hi), (x(hi) - bar, hi), (x(mid) - bar, mid)]
+        low = [(x(-mid) - bar, -mid), (x(-hi) - bar, -hi)]
+        H = np.array(half + [(-a, b) for a, b in half[::-1]] + [(-a, b) for a, b in low[::-1]] + low)
+        m = len(H)
+        V = np.vstack([np.c_[H, np.full(m, relief * 0.9)], np.c_[H, np.full(m, -2.0)]])
+        F = [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))] + [((i + 1) % m, i, m + i, m + (i + 1) % m) for i in range(m)]
+        self.sc.hard(name + "H", put(V), F, "chrome", "Badges", angle=35)
 
     def badges(self):
         P = self.sh.hood_wrap.lift(self.sh.hood_wrap.flat(self.sh.front.lift(np.array([[0.0, self.c.n("badges.frontAt")]]))))
@@ -437,7 +434,7 @@ class Trim(Shared):
             text(key, "badge", lambda V: self.sh.rear.lift(np.c_[w - V[:, 0], h + V[:, 1]]), self.b.cabin, "Rear" + key.upper())
         s, h = self.c.n("badges.side.s"), self.c.n("badges.side.h")
         for tag, k in (("_L", 1), ("_R", -1)):
-            text("side", "badge", lambda V: self.sh.side.lift(np.c_[s + k * V[:, 0], h + V[:, 1]]), self.b.cabin, "SideText" + tag, k)
+            text("side", self.c.text("badges.side.material"), lambda V: self.sh.side.lift(np.c_[s + k * V[:, 0], h + V[:, 1]]), self.b.cabin, "SideText" + tag, k)
         w, h, r = (self.c.n("badges.lock." + k) for k in ("w", "h", "radius"))
         P = self.sh.rear.lift(np.array([[-w, h]]))
         V, F = lathe([(0, 1), (r * 0.45, 1), (r * 0.55, 3), (r * 0.9, 3), (r, 1), (r, -4)], 20)

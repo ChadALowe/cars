@@ -1,4 +1,4 @@
-/* Black grille, red frame, white figures: the colours of the car's own face. */
+/* Black grille, red frame, white figures: the colours of the Golf's own face. The CR-X swaps the frame for its row of tail lamps. */
 :root {
   --black: #0c0d0f; --glass: rgba(12, 13, 15, .74); --white: #f4f3ee; --soft: #c2c4c8; --red: #c9151e; --frame: #d3121c; --line: rgba(244, 243, 238, .3);
   --face: "DIN Alternate", Bahnschrift, "Barlow Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", Arial, sans-serif;
@@ -27,6 +27,9 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .grille { position: relative; background: var(--black); border-radius: 8px; padding: 22px; }
 .grille::before { content: ""; position: absolute; inset: 6px; border: 2px solid var(--frame); border-radius: 4px; pointer-events: none; }
 .grille > * { position: relative; }
+#game[data-car=crx] .grille { padding-top: 32px; }
+#game[data-car=crx] .grille::before { inset: 0 0 auto; height: 13px; border: 0; border-radius: 8px 8px 0 0; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .5), inset 0 3px 3px -1px rgba(255, 255, 255, .28);
+  background: linear-gradient(90deg, #e8780f 0 11%, #160204 11% 11.5%, #c10c15 11.5% 32%, #160204 32% 32.5%, #e6e6e0 32.5% 37%, #5a070c 37% 63%, #e6e6e0 63% 67.5%, #160204 67.5% 68%, #c10c15 68% 88.5%, #160204 88.5% 89%, #e8780f 89%); }
 
 /* loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 24px max(24px, 12vw); background: var(--black); }
@@ -42,6 +45,15 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #start header { pointer-events: none; padding: 0 6px; }
 #start header p { margin-top: 8px; font-size: 17px; max-width: 26ch; }
 #start .grille { display: grid; gap: 18px; width: 100%; max-width: 420px; align-self: center; }
+#cars { display: flex; }
+#cars legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+#cars label { position: relative; flex: 1; }
+#cars input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#cars span { display: grid; place-items: center; min-height: 48px; padding: 0 10px; background: #1b1d20; color: var(--soft); font-size: 18px; }
+#cars label:first-of-type span { border-radius: 6px 0 0 6px; }
+#cars label:last-of-type span { border-radius: 0 6px 6px 0; }
+#cars input:checked + span { background: var(--white); color: var(--black); font-weight: 700; }
+#cars input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 2px; }
 #paints { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 #paints legend { padding: 0; margin-bottom: 8px; color: var(--soft); font-size: 15px; }
 #paints label { position: relative; display: grid; justify-items: center; align-content: start; gap: 7px; padding: 6px 2px; min-height: 76px; cursor: pointer; text-align: center; font-size: 14px; line-height: 1.15; border-radius: 6px; }
@@ -86,6 +98,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #wheel .spoke { fill: rgba(16, 17, 19, .84); }
 #wheel .hub { fill: #17181b; stroke: rgba(244, 243, 238, .45); stroke-width: 1.5; }
 #wheel .mark { fill: var(--frame); }
+#wheel .three-spokes, #game[data-car=crx] #wheel .four-spokes { display: none; }
+#game[data-car=crx] #wheel .three-spokes { display: inline; }
 #wheel .horn { fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #arrows { position: absolute; left: var(--left); bottom: var(--below); display: none; gap: 10px; }
 #game.with-arrows #arrows { display: flex; }

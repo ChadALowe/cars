@@ -1,7 +1,7 @@
-// Unpacks the Blender model that build.py put in the page, and gives each part its material.
-function readModel() {
-  const layout = JSON.parse(document.getElementById('model-layout').textContent);
-  const holder = document.getElementById('model-data');
+// Unpacks a car's Blender model that build.py put in the page, and gives each part its material.
+function readModel(name) {
+  const layout = JSON.parse(document.getElementById(`${name}-layout`).textContent);
+  const holder = document.getElementById(`${name}-model`);
   const text = atob(holder.textContent);
   holder.remove();                                        // the text version is no longer needed
   const bytes = new Uint8Array(text.length);
@@ -36,10 +36,10 @@ function readModel() {
   return { nodes: layout.nodes, meshes };
 }
 
-// The materials from car.xml, lit by the sky reflections, the sun, and the contact shading baked in Blender.
-function carMaterials(reflections) {
+// The materials from a car's XML file, lit by the sky reflections, the sun, and the contact shading baked in Blender.
+function carMaterials(materials, reflections) {
   const sunOnCar = { value: 1 }, set = {};
-  for (const [name, m] of Object.entries(CAR.materials)) {
+  for (const [name, m] of Object.entries(materials)) {
     const coated = 'coat' in m, clear = 'alpha' in m;
     const material = new (coated ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
       color: m.color, metalness: m.metallic, roughness: m.roughness, envMap: reflections, envMapIntensity: GAME.reflections.strength,

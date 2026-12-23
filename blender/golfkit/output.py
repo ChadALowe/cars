@@ -48,6 +48,7 @@ def finish(cfg, scene, wheel_parts, cabin, name, stem, out, opt, started, drawin
         views.hide_render = True
     scene.collection("Studio")
     studio.showroom(cfg)
+    bpy.context.preferences.filepaths.save_version = 0                # no .blend1 copies
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, stem + ".blend"), compress=True)
     print(f"saved to {out}, {time.time() - started:.1f}s")
 

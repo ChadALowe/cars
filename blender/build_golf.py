@@ -1,4 +1,4 @@
-"""Build the Golf GTI Mk2 from config/car.xml and save golf-gti-mk2.blend and golf-gti-mk2.glb.
+"""Build the Golf GTI Mk2 from config/golf.xml and save golf-gti-mk2.blend and golf-gti-mk2.glb.
 
     blender -b -P golf/blender/build_golf.py
     python golf/blender/build_golf.py            (with the bpy package installed)
@@ -26,7 +26,7 @@ ROOT = os.path.dirname(HERE)
 def main():
     started, opt = time.time(), output.options()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    cfg = Config(os.path.join(ROOT, "config", "car.xml"))
+    cfg = Config(os.path.join(ROOT, "config", "golf.xml"))
     mesher, scene = Mesher(cfg), Scene(cfg)
     shell = Shell(cfg, mesher, scene)
     shell.build()
@@ -35,7 +35,7 @@ def main():
     cabin = Interior(cfg, mesher, scene, shell, trim)
     cabin.build()
     wheel_parts = Wheels(cfg, scene, trim).build()
-    output.finish(cfg, scene, wheel_parts, cabin, "Golf_GTI_Mk2", "golf-gti-mk2", opt["out"] or os.path.join(ROOT, "model"), opt, started,
+    output.finish(cfg, scene, wheel_parts, cabin, "Golf_GTI_Mk2", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started,
                   os.path.join(ROOT, "reference", "golf-gti-1990-drawing.png"))
 
 

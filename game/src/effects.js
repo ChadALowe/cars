@@ -1,4 +1,4 @@
-// Rubber on the road, smoke from the tyres and dust from the verge.
+// Rubber on the road, smoke from the tyres, dust from the verge and pops from the exhaust.
 class SkidMarks {
   constructor(scene, land) {
     const S = GAME.skids, n = this.count = S.count;
@@ -125,5 +125,53 @@ class Puffs {
     });
     if (any || this.was) { a.position.needsUpdate = a.look.needsUpdate = true; }
     this.was = any;
+  }
+}
+
+// Pops from the exhaust, each with a lick of flame, when the gas closes while the engine spins fast. Cars without them set none in their file.
+class Backfire {
+  constructor(pop) {
+    const F = GAME.flame, [canvas, g] = makeCanvas(64, 128);
+    const rgb = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+    // a teardrop: hot at the pipe (top of the picture), fading out at the tip
+    const along = g.createLinearGradient(0, 0, 0, 128);
+    along.addColorStop(0, rgb(F.root, 1)); along.addColorStop(0.28, rgb(F.middle, 0.95)); along.addColorStop(0.7, rgb(F.tip, 0.6)); along.addColorStop(1, rgb(F.tip, 0));
+    g.filter = 'blur(4px)'; g.fillStyle = along;
+    g.beginPath(); g.moveTo(22, 4); g.bezierCurveTo(4, 48, 14, 92, 32, 122); g.bezierCurveTo(50, 92, 60, 48, 42, 4); g.fill();
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    this.flame = new THREE.Group();
+    for (const turn of [0, Math.PI / 2]) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(F.width, F.length), material), spoke = new THREE.Group();
+      sheet.rotation.x = -Math.PI / 2; sheet.position.z = -F.length / 2;         // from the pipe backwards
+      sheet.renderOrder = 13; spoke.rotation.z = turn; spoke.add(sheet); this.flame.add(spoke);
+    }
+    this.flame.visible = false;
+    this.pop = pop; this.due = []; this.lit = 0; this.armed = false;
+  }
+  useCar(spec, view) {
+    const { s, w, h } = spec.exhaust, { wheelbase, lowered } = spec.dimensions;
+    this.flame.position.set(w * MM, (h - lowered) * MM, (wheelbase / 2 - s) * MM);
+    view.group.add(this.flame);
+    this.clear();
+  }
+  clear() { this.due.length = 0; this.lit = 0; this.armed = false; this.flame.visible = false; }
+  update(car, dt) {
+    const F = GAME.flame, M = car.setup.engine, [fewest, most] = M.pops, gas = car.engine.throttle;
+    if (gas > F.pulling && car.rpm > M.popsFrom) this.armed = most > 0;
+    else if (this.armed && gas < F.closed) {
+      this.armed = false;
+      const count = car.shifting > 0 ? 1 : Math.round(lerp(fewest, most, Math.random()));       // a gear change gives a single crack
+      for (let i = 0; i < count; i++) this.due.push(i ? Math.random() * M.popsWithin : 0);
+    }
+    this.lit = Math.max(0, this.lit - dt);
+    this.due = this.due.filter(wait => {
+      if (wait > 0) return true;
+      const strength = lerp(F.strength[0], F.strength[1], Math.random()), size = lerp(F.vary[0], F.vary[1], strength);
+      this.pop(strength);
+      this.lit = F.time; this.flame.scale.set(size, size, size * lerp(F.vary[0], F.vary[1], Math.random())); this.flame.rotation.z = Math.random() * TAU;
+      return false;
+    }).map(wait => wait - dt);
+    this.flame.visible = this.lit > 0;
   }
 }

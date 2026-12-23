@@ -1,10 +1,11 @@
 // The Blender model in the scene: puts body, wheels and steering wheel where the physics says, and works the lights and cabin dials.
 class CarView {
-  constructor(scene, model, reflections, sun) {
-    const { set, sunOnCar } = carMaterials(reflections), C = GAME.cabin;
-    this.materials = set; this.sunOnCar = sunOnCar; this.sun = sun;
+  // `spec` is everything from the car's XML file.
+  constructor(scene, spec, model, reflections, sun) {
+    const { set, sunOnCar } = carMaterials(spec.materials, reflections), C = GAME.cabin, D = spec.drawing;
+    this.spec = spec; this.materials = set; this.sunOnCar = sunOnCar; this.sun = sun;
     this.group = new THREE.Group(); this.wheels = []; this.undersides = new THREE.Group();
-    const casting = GAME.light.carShadow.from.split(' ');
+    const casting = D.shadowFrom.split(' ');
     const parts = name => {
       const holder = new THREE.Group();
       for (const { material, geometry } of model.meshes[model.nodes[name].mesh]) {
@@ -31,7 +32,7 @@ class CarView {
 
     // From the driver's seat the backs of the panels show; this paints them black. Hidden in the outside views.
     const black = new THREE.MeshBasicMaterial({ color: C.underside, side: THREE.BackSide });
-    for (const { material, geometry } of model.meshes.Body) if (C.undersideOf.split(' ').includes(material)) this.undersides.add(new THREE.Mesh(geometry, black));
+    for (const { material, geometry } of model.meshes.Body) if (D.undersideOf.split(' ').includes(material)) this.undersides.add(new THREE.Mesh(geometry, black));
     this.undersides.visible = false;
     this.group.add(this.undersides);
 
@@ -49,12 +50,13 @@ class CarView {
   }
 
   makeDials() {
-    const I = CAR.interior, b = I.binnacle, r = b.dialRadius * MM, y = (I.dash.top + b.height / 2 - b.dialDrop) * MM, z = (CAR.dimensions.wheelbase / 2 - I.dash.rear - b.dialOut - GAME.cabin.dialLift) * MM;
+    const I = this.spec.interior, size = this.spec.dimensions, b = I.binnacle, r = b.dialRadius * MM, y = (I.dash.top + b.height / 2 - b.dialDrop - size.lowered) * MM, z = (size.wheelbase / 2 - I.dash.rear - b.dialOut - GAME.cabin.dialLift) * MM;
     const needle = new Shape(), group = new THREE.Group(), out = {}, F = GAME.dials, C = GAME.cabin, [thick, thin] = F.needleWide;
     needle.quad([[-r * thick, -r * F.needleTail, 0], [r * thick, -r * F.needleTail, 0], [r * thin, r * F.needleTip, 0], [-r * thin, r * F.needleTip, 0]]);
     const paint = new THREE.MeshBasicMaterial({ color: GAME.dials.needle }), hub = new Shape();
     hub.bar([[0, 0, 0, r * F.hubSize], [0, 0, C.hubThick * MM, r * F.hubSize]], 16, { capped: true });
-    for (const [name, way] of [['speed', 1], ['revs', -1]]) {
+    for (const [i, name] of this.spec.dials.order.split(' ').entries()) {
+      const way = i ? -1 : 1;
       const dial = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ transparent: true }));
       const hand = new THREE.Mesh(needle.geometry(), paint), cap = new THREE.Mesh(hub.geometry(), new THREE.MeshBasicMaterial({ color: F.hub }));
       hand.position.z = C.needleLift * MM; cap.position.z = C.hubLift * MM;
@@ -67,7 +69,7 @@ class CarView {
     const D = GAME.cabin.display, [canvas, g] = makeCanvas(D.pixels, Math.round(D.pixels * D.high / D.wide)), texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(D.wide * MM, D.high * MM), new THREE.MeshBasicMaterial({ map: texture }));
-    screen.position.set(b.w * MM, y - D.drop * MM, z); screen.rotation.y = Math.PI;
+    screen.position.set(b.w * MM, y - b.displayDrop * MM, z); screen.rotation.y = Math.PI;
     group.add(screen);
     out.display = { g, texture, shown: '' };
     group.visible = false;
@@ -76,27 +78,33 @@ class CarView {
     return out;
   }
 
-  // Redraw the cabin dial faces, for km/h or mph.
+  // Redraw the cabin dial faces, for km/h or mph. A rev counter with a lamp for the second camshaft has a face with it dark and one with it lit.
   setFaces(units) {
+    const size = GAME.cabin.dialPixels, word = this.spec.dials.camLamp;
     for (const name of ['speed', 'revs']) {
-      const { face } = this.dials[name], [canvas, g] = makeCanvas(GAME.cabin.dialPixels, GAME.cabin.dialPixels);
-      const spec = dialSpec(name, units), half = canvas.width / 2;
-      drawDial(g, half, half, half, spec, spec.unit, GAME.dials.labelAt);
-      face.material.map?.dispose();
-      face.material.map = new THREE.CanvasTexture(canvas);
-      face.material.map.colorSpace = THREE.SRGBColorSpace;
-      face.material.map.anisotropy = GAME.quality.anisotropy;
-      face.material.needsUpdate = true;
+      const dial = this.dials[name], spec = dialSpec(this.spec.dials, name, units), lamp = name === 'revs' && word;
+      for (const old of dial.looks || []) old.dispose();
+      dial.looks = (lamp ? [false, true] : [false]).map(lit => {
+        const [canvas, g] = makeCanvas(size, size), texture = new THREE.CanvasTexture(canvas);
+        drawDial(g, size / 2, size / 2, size / 2, spec, spec.unit, GAME.dials.labelAt);
+        if (lamp) drawCamLamp(g, size / 2, size / 2, size / 2, word, lit);
+        texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = GAME.quality.anisotropy;
+        return texture;
+      });
+      dial.face.material.map = dial.looks[0];
+      dial.face.material.needsUpdate = true;
     }
   }
+
+  show(on) { this.group.visible = on; }
 
   setPaint({ color, metallic, roughness }) { const M = this.materials.paint; M.color.set(color); M.metalness = metallic; M.roughness = roughness; }
 
   setInside(inside) {
     const C = GAME.cabin, M = this.materials;
     this.undersides.visible = this.dials.group.visible = inside;
-    M.glass.opacity = inside ? C.glassInside : CAR.materials.glass.alpha;
-    for (const name of C.brighten.split(' ')) M[name].envMapIntensity = GAME.reflections.strength * (inside ? C.lightInside : 1);
+    M.glass.opacity = inside ? C.glassInside : this.spec.materials.glass.alpha;
+    for (const name of this.spec.drawing.brighten.split(' ')) M[name].envMapIntensity = GAME.reflections.strength * (inside ? C.lightInside : 1);
   }
 
   update(car, dt, sunAt) {
@@ -106,12 +114,12 @@ class CarView {
     this.group.quaternion.fromArray(car.turn);
     car.wheels.forEach((w, i) => {
       const view = this.wheels[i], show = clamp(w.travel, -w.settings.droop, w.settings.bump);
-      view.shown = view.shown === undefined ? show : ease(view.shown, show, GAME.vehicle.wheelFollow, dt);
+      view.shown = view.shown === undefined ? show : ease(view.shown, show, GAME.physics.wheelFollow, dt);
       view.pivot.position.y = view.height + view.shown;
       view.pivot.rotation.y = w.steer;
       view.axle.rotation.x = w.angle % TAU;
     });
-    this.steering.quaternion.copy(this.steeringRest).multiply(CarView.twist.setFromAxisAngle(CarView.up, car.steer * GAME.vehicle.steering.wheelTurns));
+    this.steering.quaternion.copy(this.steeringRest).multiply(CarView.twist.setFromAxisAngle(CarView.up, car.steer * car.setup.steering.wheelTurns));
     this.group.updateMatrixWorld(true);
 
     const L = GAME.lamps, M = this.materials, braking = car.pedals.brake > L.pedalOn && car.controls.brake + car.controls.gas > L.pedalOn;
@@ -127,7 +135,7 @@ class CarView {
     this.sun.updateMatrixWorld(); this.sun.target.updateMatrixWorld();
   }
 
-  showDials(speed, rpm, gear, units) {
+  showDials(speed, rpm, gear, units, wild) {
     const D = this.dials.display, text = `${Math.round(speed)}|${gear}`;
     if (text !== D.shown) {
       const { g, texture } = D, { width, height } = g.canvas, colors = GAME.cabin.display;
@@ -138,8 +146,10 @@ class CarView {
       g.textAlign = 'center'; g.fillText(gear, width * colors.gearAt[0], height * colors.gearAt[1]);
       texture.needsUpdate = true;
     }
-    this.dials.speed.hand.rotation.z = -dialAngle(dialSpec('speed', units), speed);
-    this.dials.revs.hand.rotation.z = -dialAngle(dialSpec('revs', units), rpm / 1000);
+    const { face, looks } = this.dials.revs;
+    face.material.map = looks[wild ? looks.length - 1 : 0];
+    this.dials.speed.hand.rotation.z = -dialAngle(dialSpec(this.spec.dials, 'speed', units), speed);
+    this.dials.revs.hand.rotation.z = -dialAngle(dialSpec(this.spec.dials, 'revs', units), rpm / 1000);
   }
 }
 CarView.twist = new THREE.Quaternion();

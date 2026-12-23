@@ -1,4 +1,4 @@
-// Every tunable value lives in config/car.xml and config/game.xml. Asking for a key that isn't there throws,
+// Every tunable value lives in the XML files in config/: game.xml, and one for each car. Asking for a key that isn't there throws,
 // so a typo shows up at once instead of turning into a quiet default.
 const NUMBER = /^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i;
 
@@ -41,5 +41,5 @@ function readSettings(name) {
   return parseNode(doc.documentElement, name);
 }
 
-const CAR = readSettings('car');
 const GAME = readSettings('game');
+const CARS = Object.fromEntries(GAME.cars.split(' ').map(name => [name, readSettings(name)]));

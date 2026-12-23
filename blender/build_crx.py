@@ -35,7 +35,7 @@ def main():
     cabin = Interior(cfg, mesher, scene, shell, trim)
     cabin.build()
     wheel_parts = Wheels(cfg, scene, trim).build()
-    output.finish(cfg, scene, wheel_parts, cabin, "Honda_CRX_VTEC", "honda-crx", opt["out"] or os.path.join(ROOT, "model"), opt, started)
+    output.finish(cfg, scene, wheel_parts, cabin, "Honda_CRX_VTEC", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started)
 
 
 main()

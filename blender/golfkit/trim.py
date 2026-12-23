@@ -2,8 +2,10 @@
 import math
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 from .body import offset_line
-from .mesher import Geo, clean, grid_faces, inside, round_corners, spaced, sweep, _miter
+from .mesher import Geo, clean, grid_faces, inside, outlines, round_corners, spaced, sweep, _miter
 from .surface import Curve, normals
 
 FLIP = np.array([1, -1, 1.0])
@@ -375,19 +377,39 @@ class Trim:
         cu = bpy.data.curves.new("t", "FONT")
         cu.body, cu.align_x, cu.align_y = text, "CENTER", "CENTER"
         cu.font = self.font
-        cu.offset, cu.resolution_u, cu.extrude, cu.bevel_depth = 0.022, 2, 0.05, 0.0
+        cu.offset, cu.resolution_u = 0.022, 2
+        for i, letter in enumerate(cu.body_format):             # a slot per letter tells afterwards what belongs to which
+            cu.materials.append(None)
+            letter.material_index = i
         ob = bpy.data.objects.new("t", cu)
         bpy.context.scene.collection.objects.link(ob)
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        V = np.array([tuple(v.co) for v in me.vertices])
-        F = [tuple(p.vertices) for p in me.polygons]
+        P, faces = np.array([tuple(v.co)[:2] for v in me.vertices]), {}
+        for p in me.polygons:
+            faces.setdefault(p.material_index, []).append(tuple(p.vertices))
         bpy.data.objects.remove(ob)
         bpy.data.curves.remove(cu)
         bpy.data.meshes.remove(me)
+        V, F, count = [], [], 0
+        for _, letter in sorted(faces.items()):
+            loops = outlines(P, letter)
+            Q, rims, start = np.vstack(loops), [], 0
+            for loop in loops:
+                rims += [(start + i, start + (i + 1) % len(loop)) for i in range(len(loop))]
+                start += len(loop)
+            co, _, tris, orig, _, _ = delaunay_2d_cdt([Vector(p) for p in Q], rims, [], 0, 1e-6, True)
+            mid = np.array([np.mean([co[i] for i in t], 0) for t in tris])
+            ink = np.zeros(len(tris), bool)
+            for loop in loops:
+                ink ^= inside(loop, mid)
+            tris, n = [[orig[i][0] for i in t] for t, k in zip(tris, ink) if k], len(Q)
+            F += [tuple(count + i for i in t) for t in tris] + [tuple(count + n + i for i in t[::-1]) for t in tris]
+            F += [(count + b, count + a, count + n + a, count + n + b) for a, b in rims]
+            V += [np.c_[Q, np.ones(n)], np.c_[Q, np.zeros(n)]]
+            count += 2 * n
+        V = np.vstack(V)
         lo, hi = V.min(0), V.max(0)
-        V = (V - (lo + hi) / 2) / (hi - lo) * np.array([width, height, depth])
-        V[:, 2] += depth / 2
-        return V, F
+        return (V - [*(lo + hi)[:2] / 2, 0]) * [width / (hi - lo)[0], height / (hi - lo)[1], depth], F
 
     @property
     def font(self):

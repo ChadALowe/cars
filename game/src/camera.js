@@ -10,6 +10,11 @@ class CarCamera {
     this.eye = new THREE.Vector3(); this.aim = new THREE.Vector3(); this.turn = new THREE.Quaternion(); this.sway = new THREE.Quaternion(); this.angles = new THREE.Euler(0, 0, 0, 'YXZ');
     this.ground = { h: 0, nx: 0, ny: 1, nz: 0, kind: 0 };
   }
+  useCar(spec) {
+    const { eye } = spec.interior, { wheelbase, lowered } = spec.dimensions;
+    this.views = spec.views;
+    this.seat = [eye.w * MM, (eye.h - lowered) * MM, (wheelbase / 2 - eye.s) * MM];
+  }
   next() { this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]; this.look.yaw = this.look.pitch = 0; return this.view; }
   snap() { this.fresh = true; }
   jolt(amount) { this.shake = Math.min(GAME.camera.shakeMost, this.shake + amount); }
@@ -30,8 +35,8 @@ class CarCamera {
     if (!driving) {
       const O = C.orbit;
       if (!look.held) this.orbit += O.speed * dt;
-      const a = this.orbit + look.yaw + car.heading, up = clamp(O.pitch + look.pitch, O.lowest, O.highest), far = O.distance * (aspect < 1 ? O.portrait : 1);
-      this.aim.set(origin[0], origin[1] + O.aim, origin[2]);
+      const a = this.orbit + look.yaw + car.heading, up = clamp(O.pitch + look.pitch, O.lowest, O.highest), far = this.views.orbitDistance * (aspect < 1 ? O.portrait : 1);
+      this.aim.set(origin[0], origin[1] + this.views.orbitAim, origin[2]);
       this.eye.set(Math.sin(a) * Math.cos(up) * far, Math.sin(up) * far, Math.cos(a) * Math.cos(up) * far).add(this.aim);
       this.eye.y = Math.max(this.eye.y, this.land.at(this.eye.x, this.eye.z, this.ground).h + O.clear);
       cam.position.copy(this.eye); cam.lookAt(this.aim);
@@ -44,15 +49,15 @@ class CarCamera {
       this.lift = this.fresh ? origin[1] : ease(this.lift, origin[1], V.rise, dt);
       this.wide = this.fresh ? 0 : ease(this.wide, clamp(car.accel[2], -V.lagBraking, V.lagPulling), V.lag, dt);
       this.fresh = false;
-      const a = this.way + look.yaw, up = V.pitch + look.pitch, far = (V.distance + this.wide * V.stretch + kmh * V.speedDistance) * (aspect < 1 ? V.portrait : 1);
-      this.aim.set(origin[0] + Math.sin(car.heading) * V.ahead, this.lift + V.aim, origin[2] + Math.cos(car.heading) * V.ahead);
-      this.eye.set(origin[0] - Math.sin(a) * Math.cos(up) * far, this.lift + V.aim + Math.sin(up) * far, origin[2] - Math.cos(a) * Math.cos(up) * far);
+      const a = this.way + look.yaw, up = V.pitch + look.pitch, far = (this.views.chaseDistance + this.wide * V.stretch + kmh * V.speedDistance) * (aspect < 1 ? V.portrait : 1);
+      this.aim.set(origin[0] + Math.sin(car.heading) * V.ahead, this.lift + this.views.chaseAim, origin[2] + Math.cos(car.heading) * V.ahead);
+      this.eye.set(origin[0] - Math.sin(a) * Math.cos(up) * far, this.lift + this.views.chaseAim + Math.sin(up) * far, origin[2] - Math.cos(a) * Math.cos(up) * far);
       this.eye.y = Math.max(this.eye.y, this.land.at(this.eye.x, this.eye.z, this.ground).h + V.clear);
       cam.position.copy(this.eye); cam.lookAt(this.aim);
       fov = V.fov + V.speedFov * smoothstep(C.speedFovFrom, C.speedFovFull, kmh);
     } else {
       // fixed to the car; the driver's head leans a little against the forces
-      const V = C[this.view], H = this.head, base = this.view === 'cockpit' ? [CAR.interior.eye.w * MM, CAR.interior.eye.h * MM, (CAR.dimensions.wheelbase / 2 - CAR.interior.eye.s) * MM] : V.at;
+      const V = C[this.view], H = this.head, base = this.view === 'cockpit' ? this.seat : this.views.bonnetAt;
       for (let k = 0; k < 3; k++) H[k] = ease(H[k], clamp(car.accel[k], -C.leanMost, C.leanMost) * V.lean[k], C.leanSpeed, dt);
       const p = [base[0] - H[0], base[1] - H[1], base[2] - H[2]], x = car.axes;
       cam.position.set(...[0, 1, 2].map(k => origin[k] + x[k] * p[0] + x[3 + k] * p[1] + x[6 + k] * p[2]));

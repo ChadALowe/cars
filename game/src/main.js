@@ -26,7 +26,7 @@ class Sharpness {
 }
 
 async function start(saved) {
-  const choices = new Choices(saved && saved.choices), S = GAME.screen, V = GAME.vehicle, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const choices = new Choices(saved && saved.choices), S = GAME.screen, calm = matchMedia('(prefers-reduced-motion: reduce)');
   let mode = 'loading', stale = true, now = 0, helped = false, lastKnock = -1;
   const ui = new Screens(choices, act);
   const canvas = byId('view');
@@ -39,11 +39,13 @@ async function start(saved) {
 
   const scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera();
   let steps = 0;
-  const tell = async name => { ui.loading(name, ++steps / 6); await new Promise(done => { const t = setTimeout(done, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(done, 0); }); }); };
+  // Let the browser show what has changed on the page before the next piece of work.
+  const shown = () => new Promise(done => { const t = setTimeout(done, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(done, 0); }); });
+  const tell = async name => { ui.loading(name, ++steps / 6); await shown(); };
   const world = await buildWorld(renderer, scene, tell);
   await tell('Fetching the car');
   const { track, land, solids, loose, verge, sky, sun } = world;
-  const car = new Car(land), view = new CarView(scene, readModel(), sky.reflections, sun), camera = new CarCamera(eye, land), laps = new Laps(track), sound = new Sound();
+  const camera = new CarCamera(eye, land), laps = new Laps(track), sound = new Sound(), backfire = new Backfire(strength => sound.pop(strength));
   const skids = new SkidMarks(scene, land), puffs = new Puffs(scene), dials = new ScreenDials(byId('dials'));
   const input = new Input(act, { start: () => { camera.look.held = true; }, move: (x, y) => { camera.drag(x, y); stale = true; }, end: () => { camera.look.held = false; } }, kind => { if (ui.touch !== (kind === 'touch')) { ui.setTouch(kind === 'touch'); layout(); } });
   addEventListener('pointerdown', event => { if (event.pointerType === 'touch') input.used('touch'); }, true);
@@ -51,12 +53,33 @@ async function start(saved) {
   const fixedHit = { bounce: hard.bounce, rub: hard.rub }, railHit = { bounce: hard.bounce, rub: hard.railRub };
   const sharpness = new Sharpness(resize);
 
+  // The cars. One is unpacked when it is first picked, then kept.
+  const garage = {};
+  let car, view, changing = null;
+  function useCar(name) {
+    const spec = CARS[name], fresh = !garage[name];
+    if (fresh) garage[name] = { car: new Car(land, spec), view: new CarView(scene, spec, readModel(name), sky.reflections, sun) };
+    if (view) view.show(false);
+    ({ car, view } = garage[name]);
+    view.show(true);
+    camera.useCar(spec); dials.useCar(spec); sound.useCar(spec); backfire.useCar(spec, view);
+    ui.useCar(name);
+    for (const setting of ['paint', 'units', 'gears', 'aids', 'lights']) apply(setting, choices.get(setting));
+    toGrid();
+    if (fresh) { view.setInside(true); render(1 / 60); view.setInside(false); }      // draw all its parts once, so the first change of view doesn't stutter
+  }
+  async function changeCar(name) {
+    ui.useCar(name);                                          // the words and colours change at once, the car a moment later
+    await shown();
+    if (choices.get('car') === name) { useCar(name); changing = null; }      // else another one has been picked meanwhile
+  }
+
   function putOnRoad(s) {
     const at = track.pose(s, -GAME.road.lane);
     car.place(at.x, at.y, at.z, at.heading);
     camera.snap();
   }
-  function toGrid() { loose.reset(); skids.clear(); laps.reset(); putOnRoad(GAME.road.start - GAME.road.grid); input.release(); }
+  function toGrid() { loose.reset(); skids.clear(); laps.reset(); backfire.clear(); putOnRoad(GAME.road.start - GAME.road.grid); input.release(); }
   function rescue(message) {
     track.locate(car.pos[0], car.pos[2], place);
     putOnRoad(place.s);
@@ -66,6 +89,7 @@ async function start(saved) {
   // Everything a button or key can ask for.
   function act(what) {
     stale = true;
+    if (changing) { changing.then(() => act(what)); return; }
     if (what === 'drive') { sound.start(); go('drive'); if (!helped) { helped = true; ui.toast(ui.touch ? byId('help-touch').textContent : byId('help-keys').textContent, GAME.messages.help, now); } }
     else if (what === 'settings') go('settings');
     else if (what === 'pause') {
@@ -74,6 +98,7 @@ async function start(saved) {
       else if (mode === 'settings') go('start');
     }
     else if (what === 'restart') { toGrid(); sound.start(); go('drive'); ui.clearToast(); }
+    else if (what === 'cars') { toGrid(); ui.clearToast(); go('start'); }
     else if (mode !== 'drive') return;
     else if (what === 'view') { const inside = camera.next() === 'cockpit'; view.setInside(inside); ui.setInside(inside); }
     else if (what === 'reset') rescue();
@@ -90,7 +115,8 @@ async function start(saved) {
 
   function apply(name, value) {
     stale = true;
-    if (name === 'paint') view.setPaint(GAME.paints[value]);
+    if (name === 'car') changing = changeCar(value);
+    else if (name === 'paint') view.setPaint(CARS[choices.get('car')].paints[value]);
     else if (name === 'units') { view.setFaces(value); dials.resize(value); }
     else if (name === 'gears') { car.automatic = value === 'automatic'; if (car.automatic && car.gear === 0) car.shift(1); ui.setGears(value); }
     else if (name === 'steering') { ui.setSteering(value); layout(); }
@@ -122,7 +148,7 @@ async function start(saved) {
 
   function drive(gap) {
     input.update(gap, car.controls);
-    const count = Math.max(1, Math.ceil(gap * V.stepsPerSecond)), dt = gap / count, K = GAME.sound.knock;
+    const count = Math.max(1, Math.ceil(gap * GAME.physics.stepsPerSecond)), dt = gap / count, K = GAME.sound.knock;
     for (let i = 0; i < count; i++) {
       car.step(dt);
       for (const bar of solids.near(car.pos[0], car.pos[2])) {
@@ -134,7 +160,7 @@ async function start(saved) {
       loose.collide(car, hit, (item, speed) => knock(speed * Math.min(1, item.kind.mass / K.fullMass), item.kind.mass > K.softMass ? K.soft : K.light));
     }
     loose.update(gap);
-    skids.update(car); puffs.fromCar(car, gap);
+    skids.update(car); puffs.fromCar(car, gap); backfire.update(car, gap);
 
     track.locate(car.pos[0], car.pos[2], place);
     const forward = car.vel[0] * track.dx[place.i] + car.vel[2] * track.dz[place.i], lap = laps.update(place.s, place.side, forward, gap);
@@ -150,7 +176,7 @@ async function start(saved) {
 
     const speed = Math.abs(car.speed) * (choices.get('units') === 'mph' ? 2.236936 : 3.6);
     const gear = car.gear < 0 ? 'R' : String(car.gear);
-    if (camera.view === 'cockpit') view.showDials(speed, car.rpm, gear, choices.get('units')); else dials.draw(speed, car.rpm, gear);
+    if (camera.view === 'cockpit') view.showDials(speed, car.rpm, gear, choices.get('units'), car.engine.wild); else dials.draw(speed, car.rpm, gear, car.engine.wild);
     ui.update(now, laps); ui.moveMap(car.pos[0], car.pos[2], car.heading);
     sound.hornDown = input.horn;
     sound.update(car, { quiet: false, inside: camera.view === 'cockpit' });
@@ -179,14 +205,11 @@ async function start(saved) {
     if (mode === 'drive') sharpness.measure(gap);
   }
 
-  choices.listeners.push(apply);
-  for (const name of Object.keys(choices.values)) if (name !== 'units') apply(name, choices.get(name));
-  view.setFaces(choices.get('units'));
   ui.drawMap(track);
-  toGrid();
   await tell('Warming up');
-  layout();
-  view.setInside(true); render(1 / 60);                       // draw every view's parts once, so the first change of view doesn't stutter
+  useCar(choices.get('car'));
+  for (const name of ['steering', 'sound']) apply(name, choices.get(name));
+  choices.listeners.push(apply);
   go('start');
   render(1 / 60);
   requestAnimationFrame(time => { last = time; requestAnimationFrame(frame); });
@@ -199,7 +222,7 @@ async function start(saved) {
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ choices: choices.all }));
   // for tests and for the curious
-  window.golf = { clock, puffs, car, camera, input, laps, world, view, sound, choices, ui, renderer, sharpness, eye, act, drive, rescue, putOnRoad, get mode() { return mode; } };
+  window.golf = { clock, puffs, camera, input, laps, world, sound, choices, ui, renderer, sharpness, eye, backfire, act, drive, rescue, putOnRoad, get mode() { return mode; }, get car() { return car; }, get view() { return view; } };
 }
 
 (function begin() {

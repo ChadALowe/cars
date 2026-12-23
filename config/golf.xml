@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  VW Golf GTI Mk2 (1990): every number the Blender build uses.
+  VW Golf GTI Mk2 (1990): every number about this car. First its shape, for Blender; then, from "drive" on, how it drives,
+  sounds and looks in the game.
 
   Units are millimetres unless a key says otherwise. Point lists are "a,b" or "a,b,cornerRadius".
   Axes used by the outlines:
@@ -9,6 +10,15 @@
   Outlines were traced from reference/golf-gti-1990-drawing.png and scaled to its labelled dimensions.
 -->
 <car>
+  <!-- the name on the start screen, the short one on its buttons, and the line under it -->
+  <words>
+    <name>Golf GTI</name>
+    <short>Golf GTI</short>
+    <line>Three doors, 1990. Four kilometres of country road.</line>
+  </words>
+  <!-- the files in model/ that the Blender build saves and the game uses -->
+  <model>golf-gti-mk2</model>
+
   <dimensions>
     <length>3985</length>
     <width>1670</width>
@@ -332,7 +342,7 @@
     <bench><s>2160</s><h>500</h><length>480</length><width>1180</width><thickness>200</thickness><backHeight>560</backHeight></bench>
     <dash><front>560</front><rear>800</rear><top>934</top><bottom>640</bottom><halfWidth>690</halfWidth></dash>
     <!-- dialGap: each dial's distance from the middle; dialOut, dialDrop: how far the faces stand out and sit below the middle of the hood -->
-    <binnacle><w>365</w><width>400</width><height>95</height><depth>150</depth><dialGap>92</dialGap><dialRadius>40</dialRadius><dialOut>8.5</dialOut><dialDrop>14</dialDrop></binnacle>
+    <binnacle><w>365</w><width>400</width><height>95</height><depth>150</depth><dialGap>92</dialGap><dialRadius>40</dialRadius><dialOut>8.5</dialOut><dialDrop>14</dialDrop><displayDrop>6</displayDrop></binnacle>
     <console><width>210</width><from>760</from><to>1500</to><top>470</top></console>
     <steering><s>893</s><w>365</w><h>880</h><radius>184</radius><grip>15</grip><tilt>24</tilt><hub>58</hub></steering>
     <shelf><h>905</h><from>2300</from><to>2930</to><halfWidth>600</halfWidth></shelf>
@@ -391,4 +401,194 @@
     <!-- rounds of evening out the grain that the rays leave -->
     <aoSmooth>3</aoSmooth>
   </shading>
+
+  <!--
+    How the car drives. Sized to match the 1990 GTI 8V: about 82 kW, 0 to 100 km/h in 9.7 s, 191 km/h.
+    Units from here on are metres, seconds, kilograms, newtons and degrees unless a key says otherwise.
+    "aids" below are the driving helps that can be switched off in the settings.
+  -->
+  <drive>
+    <!-- with a driver on board -->
+    <mass>1000</mass>
+    <frontWeight>0.61</frontWeight>
+    <centreHeight>0.52</centreHeight>
+    <!-- resistance to turning about the left, up and forward axes, kg m2 -->
+    <inertia>1350 1450 420</inertia>
+    <wheelInertia>0.95</wheelInertia>
+
+    <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip.
+         brakeByLoad 1 = the brake eases off as the wheel gets lighter, like the valve on the car's rear axle -->
+    <frontAxle>
+      <spring>25500</spring><damperIn>1900</damperIn><damperOut>2900</damperOut><antiRoll>6000</antiRoll>
+      <droop>0.095</droop><bump>0.07</bump><bumpStop>140000</bumpStop>
+      <brake>1250</brake><brakeByLoad>0</brakeByLoad><peakAngle>8.4</peakAngle><grip>0.98</grip>
+    </frontAxle>
+    <rearAxle>
+      <spring>19500</spring><damperIn>1500</damperIn><damperOut>2300</damperOut><antiRoll>13500</antiRoll>
+      <droop>0.085</droop><bump>0.08</bump><bumpStop>120000</bumpStop>
+      <brake>545</brake><brakeByLoad>1</brakeByLoad><peakAngle>7.2</peakAngle><grip>1.03</grip>
+    </rearAxle>
+
+    <tyres>
+      <peakSlip>0.11</peakSlip>
+      <!-- share of the grip left when fully sliding -->
+      <slide>0.8</slide>
+      <!-- grip lost for each extra parked-load a tyre carries, and the limits of that effect -->
+      <loadFade>0.12</loadFade><leastGrip>0.78</leastGrip><mostGrip>1.1</mostGrip>
+      <lowSpeed>3</lowSpeed>
+      <squealAt>4</squealAt>
+      <!-- share of the grip, squared, that braking and pulling keep in the hardest corner -->
+      <leastPull>0.04</leastPull>
+      <!-- aids: share of the available grip that brakes and engine may use -->
+      <brakeAid>0.97</brakeAid>
+      <!-- a pedal on a screen is all or nothing, so without aids it stops just short of locking the wheels on a straight -->
+      <brakeWithoutAids>0.82</brakeWithoutAids>
+      <pullAid>1.12</pullAid>
+      <!-- once a wheel slips this many times more than is best for grip, the engine may use only this share -->
+      <spinFrom>1.6</spinFrom><spinTo>3.2</spinTo><pullAidSpinning>0.86</pullAidSpinning>
+      <pullAidBelow>40</pullAidBelow>
+    </tyres>
+
+    <!-- dragArea is set so the car tops out at the 191 km/h quoted for the 8-valve GTI -->
+    <dragArea>0.72</dragArea>
+
+    <engine>
+      <!-- rpm,Nm at full throttle -->
+      <torque>0,60 800,100 1500,126 2000,139 2500,148 3000,153 3500,154 4000,152 4500,149 5000,145 5500,141 6000,127 6500,106 6900,70 7200,0</torque>
+      <idle>870</idle>
+      <idleHelp>0.35</idleHelp>
+      <limit>6700</limit>
+      <limitGap>220</limitGap>
+      <inertia>0.16</inertia>
+      <!-- engine braking in Nm: fixed part and part for each rpm -->
+      <dragFixed>14</dragFixed>
+      <dragPerRpm>0.0052</dragPerRpm>
+      <response>11</response>
+      <!-- rpm where the engine changes to its second, wilder camshaft, and where it changes back. 0 0 = it has only one -->
+      <secondCam>0 0</secondCam>
+      <!-- pops from the exhaust when the gas closes above popsFrom rpm: the fewest and the most, and the seconds they come in. 0 0 = none -->
+      <pops>0 0</pops><popsFrom>5000</popsFrom><popsWithin>0.5</popsWithin>
+    </engine>
+
+    <gears>
+      <ratios>3.45 2.12 1.44 1.13 0.91</ratios>
+      <reverse>3.17</reverse>
+      <final>3.67</final>
+      <efficiency>0.9</efficiency>
+      <shiftTime>0.24</shiftTime>
+      <shiftGap>0.7</shiftGap>
+      <!-- automatic changes, in rpm: gentle driving to flat out -->
+      <upEasy>2700</upEasy><upHard>6250</upHard>
+      <downEasy>1350</downEasy><downHard>3400</downHard>
+      <upLeaning>6100</upLeaning>
+      <!-- no upshift while cornering harder than this, m/s2 -->
+      <holdInCorners>4.6</holdInCorners>
+      <brakeUrge>0.55</brakeUrge>
+      <!-- clutch: Nm it can carry, where it starts to bite, and when it locks up -->
+      <clutch>260</clutch>
+      <clutchPerSlip>14</clutchPerSlip>
+      <biteFrom>950</biteFrom><biteFull>2900</biteFull>
+      <!-- with the gas right down in first gear, how many rpm later the clutch is fully closed, and how gently it begins. 0 0 = the same as always -->
+      <launchRevs>0</launchRevs><launchCurve>0</launchCurve>
+      <lockAbove>1150</lockAbove><lockWithin>140</lockWithin>
+      <!-- limited slip between the front wheels, Nm per rad/s and at most -->
+      <diffLock>22</diffLock><diffMax>240</diffMax>
+      <standstill>0.7</standstill>
+      <reverseAfter>0.55</reverseAfter>
+      <reversePower>0.7</reversePower>
+      <reverseBelow>2.5</reverseBelow>
+      <holdBelow>0.8</holdBelow><hold>0.35</hold>
+      <!-- slower than this with the brake on, the car stands completely still -->
+      <parkedBelow>0.12</parkedBelow>
+      <!-- a pedal counts as pressed above the first and as let go below the second -->
+      <pedalOn>0.1</pedalOn><pedalOff>0.02</pedalOff>
+    </gears>
+
+    <steering>
+      <!-- turns of the wheel in the cabin for each turn of the front wheels -->
+      <wheelTurns>9</wheelTurns>
+      <lock>32</lock>
+      <!-- cornering, in g, that full steering asks for at speed, plus some spare degrees -->
+      <sideways>0.92</sideways>
+      <spare>5.4</spare>
+      <spareWithoutAids>8</spareWithoutAids>
+      <rate>150</rate>
+      <!-- aids: opposite lock when the back slides, and a limit on how fast the car may spin -->
+      <help>0.75</help>
+      <helpFrom>3.5</helpFrom>
+      <helpAbove>5</helpAbove>
+      <helpAfterHandbrake>0.45</helpAfterHandbrake>
+      <spinLimit>1.12</spinLimit>
+      <spinHelp>9000</spinHelp>
+    </steering>
+    <handbrake>1500</handbrake>
+
+    <!-- points of the body that can touch the ground: left, up, forward from the model's origin -->
+    <hull>0.72,0.24,1.93 -0.72,0.24,1.93 0.72,0.27,-1.9 -0.72,0.27,-1.9 0.76,0.22,0 -0.76,0.22,0 0.52,1.37,0.35 -0.52,1.37,0.35 0.52,1.38,-1.25 -0.52,1.38,-1.25 0.78,0.85,1.2 -0.78,0.85,1.2 0.78,0.9,-1.6 -0.78,0.9,-1.6</hull>
+    <cornerRound>0.22</cornerRound>
+  </drive>
+
+  <!-- the engine's note, made in the browser from single firing pulses, and the horn -->
+  <sound>
+    <engine>
+      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run -->
+      <cycles>8</cycles>
+      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough><detune>0.015</detune><attack>0.00025</attack><puff>0.004</puff>
+      <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
+      <slowest>500</slowest><fastest>7200</fastest><fullAt>6500</fullAt>
+      <!--
+        One voice for each camshaft. loops: one is made for each of these engine speeds. rings: the pitches the exhaust rings at,
+        as Hz, seconds it rings, level. Phone speakers play little below 300 Hz, so the middle is strong.
+      -->
+      <voices list="yes">
+        <voice>
+          <loops>850 1500 2400 3500 4800 6400</loops>
+          <rings>62,0.022,0.3 118,0.016,0.5 205,0.012,0.85 345,0.009,1 590,0.006,0.85 980,0.004,0.6 1750,0.0022,0.36 2900,0.0014,0.16</rings>
+          <rasp>1.3</rasp><puffLevel>0.16</puffLevel><loudness>0.2</loudness>
+        </voice>
+      </voices>
+      <idleLevel>0.55</idleLevel><topLevel>1</topLevel><coasting>0.42</coasting>
+      <!-- muffler: cut-off in Hz off and on the throttle, plus some for each rpm -->
+      <dull>750</dull><bright>2300</bright><brighterPerRpm>0.34</brighterPerRpm><focus>0.5</focus>
+      <insideLevel>0.85</insideLevel><insideTone>0.55</insideTone>
+    </engine>
+    <intake><pitch>520</pitch><focus>0.9</focus><shift>0.6 1.5</shift><level>0.05</level></intake>
+    <!-- one pop: a crack of noise around "pitch", that varies by these shares, and a thump falling "from" one pitch "to" another -->
+    <pop><level>0</level><pitch>1050</pitch><vary>0.7 1.35</vary><focus>0.7</focus><time>0.05</time><thump>0.8</thump><from>210</from><to>85</to></pop>
+    <horn><pitches>415 520</pitches><tone>1700</tone><level>0.13</level></horn>
+  </sound>
+
+  <!-- the scales of the dials, and which one is on the left. camLamp is a word that lights up in the rev counter on the second camshaft -->
+  <dials>
+    <order>speed revs</order>
+    <camLamp></camLamp>
+    <kmh><unit>km/h</unit><under>km/h</under><top>220</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.225</figureSize><redFrom>999</redFrom></kmh>
+    <mph><unit>mph</unit><under>mph</under><top>140</top><major>20</major><minor>10</minor><figure>20</figure><figureSize>0.215</figureSize><redFrom>999</redFrom></mph>
+    <revs><unit>x1000</unit><under>gear</under><top>8</top><major>1</major><minor>0.5</minor><figure>1</figure><figureSize>0.26</figureSize><redFrom>6.5</redFrom></revs>
+  </dials>
+
+  <!-- where the game's cameras sit, in metres: distance and height they look at from outside; left, up and forward from mid-wheelbase over the bonnet -->
+  <views>
+    <orbitDistance>6.4</orbitDistance><orbitAim>0.62</orbitAim>
+    <chaseDistance>5.3</chaseDistance><chaseAim>0.98</chaseAim>
+    <bonnetAt>0 1.12 0.95</bonnetAt>
+  </views>
+
+  <!--
+    Lists of materials for the game. shadowFrom: they throw a shadow; the small and hidden parts would only cost time.
+    undersideOf: panels whose backs can be seen from the driver's seat. brighten: lit more strongly when sitting inside.
+  -->
+  <drawing>
+    <shadowFrom>paint plastic tyre steel cabin seat headliner</shadowFrom>
+    <undersideOf>paint plastic</undersideOf>
+    <brighten>cabin seat seatCheck headliner rubber gauge</brighten>
+  </drawing>
+
+  <!-- paint to pick from; the first one is on the car at the start. The names are Volkswagen's from that time, the colours are matched by eye -->
+  <paints>
+    <tornado><name>Tornado Red</name><color>#b3121b</color><metallic>0</metallic><roughness>0.34</roughness></tornado>
+    <alpine><name>Alpine White</name><color>#dedfda</color><metallic>0</metallic><roughness>0.34</roughness></alpine>
+    <helios><name>Helios Blue</name><color>#1c3f86</color><metallic>0.45</metallic><roughness>0.38</roughness></helios>
+    <black><name>Black</name><color>#0a0a0c</color><metallic>0</metallic><roughness>0.3</roughness></black>
+  </paints>
 </car>

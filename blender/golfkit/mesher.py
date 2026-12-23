@@ -62,6 +62,56 @@ def area(uv):
     return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
+def outlines(P, faces, weld=1e-5, spike=12.0):
+    """Outlines of a flat triangle mesh, filled side on the left. Spikes sharper than `spike` degrees are cut off."""
+    ids, rims = {}, set()
+    at = [ids.setdefault(tuple(q), len(ids)) for q in np.round(np.asarray(P, float) / weld).astype(int)]
+    Q = np.array(list(ids), float) * weld
+    for f in faces:
+        f = [at[i] for i in f]
+        size = area(Q[f])
+        for a, b in zip(f, f[1:] + f[:1]) if size > 0 else zip(f[1:] + f[:1], f):
+            if a == b or size == 0:
+                continue
+            if (b, a) in rims:
+                rims.remove((b, a))
+            else:
+                rims.add((a, b))
+    after = {}
+    for a, b in sorted(rims):
+        after.setdefault(a, []).append(b)
+    loops = []
+    while after:
+        first = last = next(iter(after))
+        loop = [first]
+        while True:
+            here, ways = loop[-1], after[loop[-1]]
+            back = Q[last] - Q[here]
+            turn = lambda b: (math.atan2(*back[::-1]) - math.atan2(*(Q[b] - Q[here])[::-1])) % (2 * math.pi)
+            last, b = here, min(ways, key=turn) if len(ways) > 1 else ways[0]
+            ways.remove(b)
+            if not ways:
+                del after[here]
+            if b == first:
+                break
+            loop.append(b)
+        loops.append(Q[loop])
+    tidy = []
+    for loop in loops:
+        k = 0
+        while len(loop) > 2 and k < len(loop):
+            a, b = loop[k - 1] - loop[k], loop[(k + 1) % len(loop)] - loop[k]
+            size = np.linalg.norm(a) * np.linalg.norm(b)
+            open_by = math.degrees(math.acos(np.clip(a @ b / size, -1, 1))) if size > 0 else 0
+            if min(np.linalg.norm(a), np.linalg.norm(b)) < 4e-3 or open_by < spike or open_by > 179.9:
+                loop, k = np.delete(loop, k, 0), max(0, k - 2)
+            else:
+                k += 1
+        if len(loop) > 2 and abs(area(loop)) > 1e-5:
+            tidy.append(loop)
+    return tidy
+
+
 def inside(poly, q):
     x, y = q[:, 0], q[:, 1]
     hit = np.zeros(len(q), bool)
@@ -157,9 +207,18 @@ class Mesher:
             if (abs(area(proj.flat(P + M * 1.0))) < size) != (k == 0):
                 M = -M                                   # M always points into the sheet
             plain = np.zeros(len(P), bool) if open_edge is None else open_edge(P)
-            g0, l0 = np.where(plain, 0, gap), np.where(plain, 0, self.lip_w)
+            ends = np.zeros(len(P), bool)
+            for i in np.flatnonzero(plain):                  # where a plain edge ends, the gap goes on along it
+                before, after = i - 1, (i + 1) % len(P)
+                if plain[before] != plain[after]:
+                    along = P[before if plain[before] else after] - P[i]
+                    M[i], ends[i] = along / np.linalg.norm(along), True
+            g0, l0 = np.where(plain & ~ends, 0, gap), np.where(plain & ~ends, 0, self.lip_w)
             A = proj.snap(P + M * (g0 + l0)[:, None])
-            A[plain] = P[plain]
+            A[plain & ~ends] = P[plain & ~ends]
+            middle = plain & (np.abs(P[:, 1]) < 0.5)
+            for Q in (P, A):
+                Q[middle, 1] = 0.0                           # exactly on the centre line, so that both halves meet
             rings.append((P, N, M, A, plain, g0))
         flats = [proj.flat(r[3]) for r in rings]
         lo, hi = flats[0].min(0), flats[0].max(0)
