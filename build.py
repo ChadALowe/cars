@@ -11,9 +11,9 @@ from xml.etree import ElementTree
 
 ROOT = pathlib.Path(__file__).resolve().parent
 GAME = ROOT / "game"
-SCRIPTS = ("config.js", "maths.js", "look.js", "sky.js", "model.js", "track.js", "land.js", "shapes.js", "ground.js", "plants.js",
-           "village.js", "roadside.js", "car.js", "world.js", "dials.js", "carview.js", "effects.js", "camera.js", "sound.js",
-           "input.js", "laps.js", "choices.js", "ui.js", "main.js")
+SCRIPTS = ("config.js", "maths.js", "tuning.js", "look.js", "sky.js", "model.js", "track.js", "land.js", "shapes.js", "ground.js", "plants.js",
+           "village.js", "roadside.js", "car.js", "world.js", "dials.js", "carview.js", "room.js", "figures.js", "effects.js", "camera.js",
+           "sound.js", "input.js", "laps.js", "choices.js", "ui.js", "garage.js", "main.js")
 
 if sys.byteorder != "little":
     sys.exit("build.py writes the model in the machine's byte order, which has to be little-endian")
@@ -98,14 +98,22 @@ def read_settings(name):
 
 def main():
     game, text = read_settings("game")
-    settings, models, sizes = [text], [], []
-    for name in game.findtext("cars").split():
-        tree, text = read_settings(name)
-        layout, blob = pack_model(ROOT / "model" / f"{tree.findtext('model')}.glb")
-        settings.append(text)
+    garage, more = read_settings("garage")
+    settings, models, sizes = [text, more], [], []
+
+    def add_model(name, stem):
+        layout, blob = pack_model(ROOT / "model" / f"{stem}.glb")
         models.append(f'<script type="text/plain" id="{name}-model">{base64.b64encode(blob).decode()}</script>\n'
                       f'<script type="application/json" id="{name}-layout">{json.dumps(layout, separators=(",", ":"))}</script>')
         sizes.append(f"{name} {len(blob) / 1048576:.2f} MB")
+
+    # every car has a file with the parts that the garage can put on it; the garage's wheels fit all of them
+    for name in game.findtext("cars").split():
+        tree, text = read_settings(name)
+        settings.append(text)
+        add_model(name, tree.findtext("model"))
+        add_model(f"{name}-parts", tree.findtext("model") + "-parts")
+    add_model("garage", garage.findtext("model"))
 
     page = (GAME / "src" / "template.html").read_text(encoding="utf8")
     source = "\n".join((GAME / "src" / name).read_text(encoding="utf8") for name in SCRIPTS)
@@ -122,7 +130,7 @@ def main():
         page = page.replace(marker, block)
     out = ROOT / "index.html"
     out.write_text(page, encoding="utf8")
-    print(f"built {out.relative_to(ROOT.parent)}: {len(page) / 1048576:.2f} MB, car data: {', '.join(sizes)}")
+    print(f"built {out.relative_to(ROOT.parent)}: {len(page) / 1048576:.2f} MB, models: {', '.join(sizes)}")
 
 
 if __name__ == "__main__":

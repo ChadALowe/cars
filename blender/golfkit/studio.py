@@ -76,15 +76,17 @@ def shoot(cam, path):
     bpy.ops.render.render(write_still=True)
 
 
-def showroom(cfg):
-    """Leave the saved file ready to render: lights, floor and a few cameras."""
+def showroom(cfg, seat=True):
+    """Leave the saved file ready to render: lights, floor and a few cameras, one of them on the driver's `seat`."""
     setup(96, (1920, 1080))
     floor((0.05, 0.05, 0.055))
     light("Key", (-4.6, -4.2, 4.4), (0, 0, 0.7), (5.5, 2.4), 420)
     light("Strip", (0.2, 0.2, 4.4), (0, 0, 0), (1.5, 7.5), 240)
     light("Rim", (5.5, 4.2, 2.6), (0, 0, 0.6), (4, 1.8), 260)
     cams = {"Front three-quarter": ((4.5, -5.4, 1.45), (0.05, -0.1, 0.6), 52), "Rear three-quarter": ((4.4, 5.7, 1.7), (0, 0.1, 0.62), 52),
-            "Side": ((9.5, 0, 0.9), (0, 0, 0.68), 62), "Driver": (None, None, 20)}
+            "Side": ((9.5, 0, 0.9), (0, 0, 0.68), 62)}
+    if seat:
+        cams["Driver"] = (None, None, 20)
     made = {}
     for n, (loc, to, lens) in cams.items():
         if loc is None:

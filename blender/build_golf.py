@@ -19,6 +19,7 @@ from golfkit.interior import Interior  # noqa: E402
 from golfkit.mesher import Mesher, Scene  # noqa: E402
 from golfkit.trim import Trim  # noqa: E402
 from golfkit.wheels import Wheels  # noqa: E402
+from tuningkit.parts import Parts  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 
@@ -34,8 +35,9 @@ def main():
     trim.build()
     cabin = Interior(cfg, mesher, scene, shell, trim)
     cabin.build()
+    kit = Parts(cfg, Config(os.path.join(ROOT, "config", "garage.xml")), scene, scene.objects).build()
     wheel_parts = Wheels(cfg, scene, trim).build()
-    output.finish(cfg, scene, wheel_parts, cabin, "Golf_GTI_Mk2", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started,
+    output.finish(cfg, scene, wheel_parts, cabin, "Golf_GTI_Mk2", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started, kit,
                   os.path.join(ROOT, "reference", "golf-gti-1990-drawing.png"))
 
 

@@ -55,9 +55,11 @@ class Sound {
   fit() {
     const { context, car } = this, { engine: E, intake, horn } = car;
     for (const source of this.running) { source.stop(); source.disconnect(); }
-    if (!this.made.has(car)) this.made.set(car, E.voices.map(voice => voice.loops.map(rpm => this.engineLoop(E, voice, rpm))));
+    // only what shapes the pulses matters here: an exhaust that is louder or brighter sounds from the same loops
+    const kind = JSON.stringify([E.cycles, E.cylinders, E.unsteady, E.rough, E.detune, E.attack, E.puff, E.voices]);
+    if (!this.made.has(kind)) this.made.set(kind, E.voices.map(voice => voice.loops.map(rpm => this.engineLoop(E, voice, rpm))));
     this.engineTone.Q.value = E.focus; this.intake.filter.Q.value = intake.focus; this.hornTone.frequency.value = horn.tone;
-    this.voices = this.made.get(car).map((buffers, v) => buffers.map((buffer, k) => {
+    this.voices = this.made.get(kind).map((buffers, v) => buffers.map((buffer, k) => {
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer; source.loop = true; gain.gain.value = 0;
       source.connect(gain); gain.connect(this.engineTone); source.start();

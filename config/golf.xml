@@ -348,6 +348,8 @@
     <steering><s>893</s><w>365</w><h>880</h><radius>184</radius><grip>15</grip><tilt>24</tilt><hub>58</hub></steering>
     <shelf><h>905</h><from>2300</from><to>2930</to><halfWidth>600</halfWidth></shelf>
     <eye><s>1420</s><w>365</w><h>1150</h></eye>
+    <!-- where the boost gauge goes that comes with a turbo; the game draws its housing -->
+    <boostGauge><s>812</s><w>600</w><h>992</h><radius>30</radius><depth>48</depth><housing>added</housing></boostGauge>
     <liner>30</liner>
     <doorCard>58</doorCard>
     <mirrorInside><s>1010</s><h>1262</h><width>230</width><height>58</height></mirrorInside>
@@ -404,15 +406,127 @@
   </shading>
 
   <!--
+    The tuning garage's parts on this car (blender/tuningkit). Shapes that all cars share are in garage.xml.
+  -->
+  <kit>
+    <!-- the car's own parts that come off when another is fitted in their place -->
+    <fitted>
+      <wing>RoofLip</wing>
+      <arches>FrontArch_* RearArch_*</arches>
+      <bonnet>Bonnet</bonnet>
+      <exhaust>Exhaust</exhaust>
+    </fitted>
+    <!-- the front bumper seen from above: rays aim at the pivot, the line ends at the wheel arch, and its lower edge is looked for between two heights -->
+    <front>
+      <measure>left</measure>
+      <pivot>-250</pivot>
+      <until>-392</until>
+      <heights>185 298</heights>
+      <!-- how far lip and splitter stand out, from the car's middle (0) to the wheel arch (1) -->
+      <lipReach>0,54 0.5,52 0.72,44 0.9,24 1,14</lipReach>
+      <splitterReach>0,112 0.45,112 0.66,98 0.8,72 0.92,44 1,30</splitterReach>
+      <splitterDrop>4</splitterDrop>
+      <!-- from and to these shares of the line -->
+      <fence>0.72 0.965</fence>
+      <!-- half width, height above the splitter -->
+      <stay>300 200</stay>
+      <!-- "from,to,height there,height there,width" -->
+      <canards>0.7,0.965,262,306,46 0.71,0.95,338,378,40</canards>
+    </front>
+    <sides>
+      <between>404 2004</between>
+      <heights>200 326</heights>
+      <reach>34</reach>
+      <blade>62</blade>
+      <bladeDrop>5</bladeDrop>
+    </sides>
+    <rear>
+      <!-- measured on the side without the exhaust pipe -->
+      <measure>right</measure>
+      <pivot>2720</pivot>
+      <until>2890</until>
+      <heights>222 330</heights>
+      <!-- how high the apron goes up the bumper, against the shape in garage.xml -->
+      <apronLift>1</apronLift>
+      <apronReach>0,22 0.6,24 0.84,32 1,18</apronReach>
+      <spatReach>0,24 0.6,28 0.84,36 1,20</spatReach>
+      <!-- the diffuser: half width and height of its tray, how far it runs under the car and how much it drops there, and its fins -->
+      <tray>400 92</tray>
+      <under>380 14</under>
+      <fins>5</fins>
+    </rear>
+    <arches>
+      <!-- the wheel openings end between these radii, on surfaces at least this far out -->
+      <opening>305 408</opening>
+      <bodyFrom>690</bodyFrom>
+      <flange>90</flange>
+      <wider>62</wider>
+      <!-- 0 is behind the wheel, 90 above it -->
+      <front><angles>-8 187</angles></front>
+      <rear><angles>-8 188</angles></rear>
+    </arches>
+    <wing>
+      <!-- seen from above, "half width,s": where it starts, where its back meets the car, and its edge; "half width,height" of the edge above its start -->
+      <lip><foot>0,2550 420,2550 524,2546</foot><back>0,2612 420,2606 524,2590</back><tip>0,2752 380,2744 524,2690</tip><rise>0,-4 380,-6 524,-34</rise></lip>
+      <gt><nose>2612 1500</nose><chord>235</chord><half>640</half><pitch>5</pitch><stand>330</stand><foot>2552 2612</foot></gt>
+    </wing>
+    <bonnet>
+      <!-- "s,half width,width,number,turn" -->
+      <louvres>-60,310,230,6,0</louvres>
+      <pin>-585 470</pin>
+    </bonnet>
+    <!-- when other rims go on: the wheel's parts that stay, the radius and offset of its own rim's edge, and its studs -->
+    <rims><stays>Tyre Brake Backing</stays><radius>213</radius><face>88</face><studs>4</studs></rims>
+    <!-- the end of the car's own exhaust pipe -->
+    <exhaust><at>3112 522 243</at></exhaust>
+  </kit>
+  <!--
     How the car drives. Sized to match the 1990 GTI 8V: about 82 kW, 0 to 100 km/h in 9.7 s, 191 km/h.
     Units from here on are metres, seconds, kilograms, newtons and degrees unless a key says otherwise.
     "aids" below are the driving helps that can be switched off in the settings.
   -->
+  <!-- what the garage offers for this car alone. The rest of its offers, and what the lists of changes mean, is in garage.xml -->
+  <tuning>
+    <!-- offers of garage.xml that this car goes without, as place.option -->
+    <without>bonnet.paint</without>
+    <!-- how far each set of springs lets the body down, in metres -->
+    <drop><sport>0.022</sport><coilovers>0.042</coilovers></drop>
+    <!-- how much wider the wide arches make the car and its tracks, both sides together, in mm -->
+    <wider>114</wider>
+    <!-- scales for engines that run past the end of the standard ones -->
+    <fastDials>
+      <kmh><unit>km/h</unit><under>km/h</under><top>260</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.2</figureSize><redFrom>999</redFrom></kmh>
+      <mph><unit>mph</unit><under>mph</under><top>160</top><major>20</major><minor>10</minor><figure>20</figure><figureSize>0.2</figureSize><redFrom>999</redFrom></mph>
+    </fastDials>
+    <engine>
+      <options>
+        <standard><name>Standard</name></standard>
+        <cam><name>Camshaft</name><line>A sharper camshaft and a chip to match.</line>
+          <bend><drive.engine.torque>0,1 0.4,1 0.6,1.06 0.8,1.16 0.95,1.3 1.08,1.3</drive.engine.torque></bend>
+          <set><drive.engine.pops>0 2</drive.engine.pops><sound.pop.level>0.45</sound.pop.level></set>
+          <times><sound.engine.bright>1.12</sound.engine.bright><drive.engine.response>1.15</drive.engine.response></times></cam>
+        <head><name>16 valves</name><line>Four valves for every cylinder. It comes alive at the top.</line>
+          <bend><drive.engine.torque>0,0.98 0.4,1.06 0.6,1.15 0.8,1.34 0.95,1.66 1.08,1.9</drive.engine.torque></bend>
+          <set><drive.engine.pops>1 3</drive.engine.pops><sound.pop.level>0.55</sound.pop.level></set>
+          <times><sound.engine.bright>1.25</sound.engine.bright><sound.engine.topLevel>1.08</sound.engine.topLevel><drive.engine.response>1.25</drive.engine.response></times></head>
+        <turbo><name>Turbo kit</name><line>Twice the power, once the turbo has woken up.</line>
+          <bend><drive.engine.torque>0,1 0.3,1.25 0.45,1.75 0.7,1.9 0.9,2.05 1.08,2</drive.engine.torque></bend>
+          <set><dials.kmh>tuning.fastDials.kmh</dials.kmh><dials.mph>tuning.fastDials.mph</dials.mph><drive.gears.launchRevs>3200</drive.gears.launchRevs><drive.gears.launchHold>800</drive.gears.launchHold><drive.gears.launchCurve>0.2</drive.gears.launchCurve><drive.engine.turbo>turbos.small.drive</drive.engine.turbo><sound.turbo>turbos.small.sound</sound.turbo><dials.boost>turbos.small.gauge</dials.boost><drive.engine.pops>1 4</drive.engine.pops><sound.pop.level>0.6</sound.pop.level></set>
+          <plus><drive.mass>18</drive.mass></plus>
+          <times><drive.gears.clutch>1.7</drive.gears.clutch><drive.gears.diffLock>1.6</drive.gears.diffLock><drive.gears.diffMax>1.8</drive.gears.diffMax></times></turbo>
+      </options>
+    </engine>
+  </tuning>
+
   <drive>
     <!-- with a driver on board -->
     <mass>1000</mass>
     <frontWeight>0.61</frontWeight>
     <centreHeight>0.52</centreHeight>
+    <!-- how far the springs let the body down, in metres. The garage changes it -->
+    <drop>0</drop>
+    <!-- downforce: the area in m2 that presses on each axle in the wind. The garage's wings and splitters add to it -->
+    <air><front>0</front><rear>0</rear></air>
     <!-- resistance to turning about the left, up and forward axes, kg m2 -->
     <inertia>1350 1450 420</inertia>
     <!-- the wheels the engine turns: front or rear -->
@@ -439,6 +553,8 @@
       <!-- grip lost for each extra parked-load a tyre carries, and the limits of that effect -->
       <loadFade>0.12</loadFade><leastGrip>0.78</leastGrip><mostGrip>1.1</mostGrip>
       <lowSpeed>3</lowSpeed>
+      <!-- share of its grip that the tyre keeps off the road, besides what the ground takes -->
+      <offRoad>1</offRoad>
       <squealAt>4</squealAt>
       <!-- share of the grip, squared, that braking and pulling keep in the hardest corner -->
       <leastPull>0.04</leastPull>
@@ -501,7 +617,7 @@
       <clutchPerSlip>14</clutchPerSlip>
       <biteFrom>950</biteFrom><biteFull>2900</biteFull>
       <!-- with the gas right down in first gear, how many rpm later the clutch is fully closed, and how gently it begins. 0 0 = the same as always -->
-      <launchRevs>0</launchRevs><launchCurve>0</launchCurve>
+      <launchRevs>0</launchRevs><launchHold>0</launchHold><launchCurve>0</launchCurve>
       <lockAbove>1150</lockAbove><lockWithin>140</lockWithin>
       <!-- limited slip between the front wheels, Nm per rad/s and at most -->
       <diffLock>22</diffLock><diffMax>240</diffMax>
@@ -607,6 +723,10 @@
     <undersideOf>paint plastic</undersideOf>
     <brighten>cabin seat seatCheck headliner rubber gauge</brighten>
     <wheels>steel</wheels>
+    <!-- the material of the bonnet -->
+    <bonnet>paint</bonnet>
+    <!-- how much wider the wheels are drawn; the wide arches change it -->
+    <wheelWide>1</wheelWide>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start. The names are Volkswagen's from that time, the colours are matched by eye -->

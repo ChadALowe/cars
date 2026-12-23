@@ -37,5 +37,7 @@ async function buildWorld(renderer, scene, tell) {
   scene.add(roadMeshes(track, roadTexture(), fieldMap, grassMap), crackMeshes(track), startLine(track), carParkMeshes(land));
   scene.add(village, buildRoadside(track, land, solids, loose), loose.group);
   scene.traverse(thing => { if (thing.isMesh) { thing.updateMatrixWorld(); thing.matrixAutoUpdate = false; } });
-  return { sky, sun, track, land, solids, loose, verge, sunAt: shade.sunAt };
+  castCarShadow(sun);
+  const place = { scene, reflections: sky.reflections, strength: GAME.reflections.strength, light: sun, from: SUN, distance: GAME.light.carShadow.distance, lightAt: shade.sunAt };
+  return { place, sun, track, land, solids, loose, verge };
 }

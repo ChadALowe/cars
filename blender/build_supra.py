@@ -19,6 +19,7 @@ from suprakit.wheels import Wheels  # noqa: E402
 from golfkit import output  # noqa: E402
 from golfkit.config import Config  # noqa: E402
 from golfkit.mesher import Mesher, Scene  # noqa: E402
+from tuningkit.parts import Parts  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 
@@ -34,8 +35,9 @@ def main():
     trim.build()
     cabin = Interior(cfg, mesher, scene, shell, trim)
     cabin.build()
+    kit = Parts(cfg, Config(os.path.join(ROOT, "config", "garage.xml")), scene, scene.objects).build()
     wheel_parts = Wheels(cfg, scene, trim).build()
-    output.finish(cfg, scene, wheel_parts, cabin, "Toyota_Supra_A80", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started)
+    output.finish(cfg, scene, wheel_parts, cabin, "Toyota_Supra_A80", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started, kit)
 
 
 main()

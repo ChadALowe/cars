@@ -23,27 +23,30 @@ def empty(name, col, loc=(0, 0, 0), parent=None, size=0.2):
     return e
 
 
-def assemble(cfg, scene, wheel_parts, interior, name, calipers=None):
-    """`calipers`: by corner (FL, FR, RL, RR), what stands still beside each wheel, modelled about the wheel's middle."""
+def assemble(cfg, scene, wheel_parts, interior, name, calipers=None, stays=None):
+    """`calipers`: by corner (FL, FR, RL, RR), what stands still beside each wheel, modelled about the wheel's middle.
+    `stays`: names of the wheel's parts that stay when other rims are fitted; the rest becomes a rim of its own."""
     calipers = calipers or {}
     col = scene.collection("Wheels")
     root = empty(name, scene.collection("Rig"), size=1.0)
     apart = [*wheel_parts, *interior.steering, *calipers.values()]
     keep = [o for o in scene.objects if o not in apart]
-    wheel = join(wheel_parts, "Wheel")
+    tyre = [o for o in wheel_parts if o.name in stays]
+    if len(tyre) != len(stays):
+        raise ValueError(f"the wheel has no {sorted(set(stays) - {o.name for o in tyre})}")
     R = cfg.n("wheel.tyreRadius") / 1000
     wb = cfg.n("dimensions.wheelbase") / 2000
     wheels = []
-    for name, y, track, side in (("Wheel_FL", -wb, "trackFront", 1), ("Wheel_FR", -wb, "trackFront", -1),
-                                 ("Wheel_RL", wb, "trackRear", 1), ("Wheel_RR", wb, "trackRear", -1)):
-        o = wheel if name == "Wheel_FL" else bpy.data.objects.new(name, wheel.data)
-        if o is not wheel:
-            col.objects.link(o)
-        o.name = name
-        o.location = (side * cfg.n("dimensions." + track) / 2000, y, R)
-        o.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
-        o.parent = root
-        wheels.append(o)
+    for kind, one in (("Wheel_", join(tyre, "Wheel")), ("Rim_", join([o for o in wheel_parts if o not in tyre], "Rim"))):
+        for corner, y, track, side in (("FL", -wb, "trackFront", 1), ("FR", -wb, "trackFront", -1), ("RL", wb, "trackRear", 1), ("RR", wb, "trackRear", -1)):
+            o = one if corner == "FL" else bpy.data.objects.new(kind + corner, one.data)
+            if o is not one:
+                col.objects.link(o)
+            o.name = kind + corner
+            o.location = (side * cfg.n("dimensions." + track) / 2000, y, R)
+            o.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
+            o.parent = root
+            wheels.append(o)
     for corner, o in calipers.items():
         o.name = o.data.name = "Caliper_" + corner
         o.location = bpy.data.objects["Wheel_" + corner].location
@@ -80,8 +83,9 @@ def even_out(me, values, rounds):
     return shade[node]
 
 
-def bake_ao(cfg, objects, skip=("glass", "headGlass"), plain=()):
-    """Contact shading per corner, stored as the colour attribute AO. The materials `skip` are left out of it; `plain` ones cast it but take none."""
+def bake_ao(cfg, objects, skip=("glass", "headGlass"), plain=(), away=()):
+    """Contact shading per corner, stored as the colour attribute AO. The materials `skip` are left out of it; `plain` ones cast it but take none.
+    The objects `away` are not there while this is done."""
     import addon_utils
     addon_utils.enable("cycles")
     sc = bpy.context.scene
@@ -93,7 +97,7 @@ def bake_ao(cfg, objects, skip=("glass", "headGlass"), plain=()):
     w.light_settings.distance = cfg.n("shading.aoDistance") / 1000
     sc.render.bake.target = "VERTEX_COLORS"
     hidden = [o for o in objects if o.data.materials and o.data.materials[0].name in skip]
-    for o in hidden:
+    for o in [*hidden, *away]:
         o.hide_render = True
     seen, todo = set(), []
     for o in objects:
@@ -110,7 +114,7 @@ def bake_ao(cfg, objects, skip=("glass", "headGlass"), plain=()):
         o.select_set(True)
     bpy.context.view_layer.objects.active = todo[0]
     bpy.ops.object.bake(type="AO")
-    for o in hidden:
+    for o in [*hidden, *away]:
         o.hide_render = False
     sc.render.engine = was
     k = cfg.n("shading.aoStrength")

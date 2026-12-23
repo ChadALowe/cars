@@ -1,54 +1,108 @@
-// The Blender model in the scene: puts body, wheels and steering wheel where the physics says, and works the lights and cabin dials.
+// The Blender model in the scene: puts body, wheels and steering wheel where the physics says, wears the garage's parts, and works the lights and cabin dials.
 class CarView {
-  // `spec` is everything from the car's XML file.
-  constructor(scene, spec, model, reflections, sun) {
-    const { set, sunOnCar } = carMaterials(spec.materials, reflections), C = GAME.cabin, D = spec.drawing;
-    this.spec = spec; this.materials = set; this.sunOnCar = sunOnCar; this.sun = sun;
-    this.group = new THREE.Group(); this.wheels = []; this.undersides = new THREE.Group();
-    const casting = D.shadowFrom.split(' ');
-    const parts = name => {
-      const holder = new THREE.Group();
-      for (const { material, geometry } of model.meshes[model.nodes[name].mesh]) {
-        const mesh = new THREE.Mesh(geometry, set[material]);
-        mesh.castShadow = casting.includes(material);
-        mesh.receiveShadow = true;
-        if (set[material].transparent) mesh.renderOrder = 10;
-        holder.add(mesh);
-      }
-      holder.quaternion.fromArray(model.nodes[name].turn);
-      return holder;
+  // `place` is where the car stands: { scene, reflections, strength, light, from (where the light comes from), distance, lightAt(x, z) }.
+  constructor(name, place) {
+    const spec = CARS[name], model = this.model = readModel(name), D = spec.drawing;
+    this.name = name; this.spec = spec; this.sunOnCar = { value: 1 };
+    this.materials = carMaterials(spec.materials, place.reflections, this.sunOnCar);
+    this.kit = carMaterials(GARAGE.materials, place.reflections, this.sunOnCar);
+    // the car's own rims have a material to themselves, so that they can take another colour
+    this.ownRim = carMaterials({ rim: spec.materials[D.wheels] }, place.reflections, this.sunOnCar).rim;
+    this.everything = [...Object.values(this.materials), ...Object.values(this.kit), this.ownRim];
+    this.group = new THREE.Group(); this.backs = []; this.own = {}; this.added = {}; this.wheels = [];
+
+    // From the driver's seat the backs of the panels show; these paint them black. Hidden in the outside views.
+    const black = new THREE.MeshBasicMaterial({ color: GAME.cabin.underside, side: THREE.BackSide }), casting = D.shadowFrom.split(' ');
+    const panels = node => {
+      const piece = this.piece(model, node, this.materials, casting);
+      for (const mesh of [...piece.children]) if (D.undersideOf.split(' ').includes(mesh.name)) { const back = new THREE.Mesh(mesh.geometry, black); piece.add(back); this.backs.push(back); }
+      this.group.add(piece);
+      return piece;
     };
-    this.group.add(parts('Body'));
-    for (const name of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
-      const pivot = new THREE.Group(), axle = new THREE.Group(), at = model.nodes[name].at;
-      axle.add(parts(name)); pivot.add(axle); pivot.position.fromArray(at);
-      const caliper = name.replace('Wheel', 'Caliper');
-      if (model.nodes[caliper]) pivot.add(parts(caliper));      // follows the wheel but does not spin
+    panels('Body');
+    for (const node of Object.keys(model.nodes)) if (node.startsWith('Fitted_')) this.own[node.slice('Fitted_'.length)] = panels(node);
+    for (const [corner, way, track] of [['FL', 1, 'trackFront'], ['FR', -1, 'trackFront'], ['RL', 1, 'trackRear'], ['RR', -1, 'trackRear']]) {
+      const pivot = new THREE.Group(), axle = new THREE.Group(), { at } = model.nodes[`Wheel_${corner}`];
+      const rim = this.piece(model, `Rim_${corner}`, { ...this.materials, [D.wheels]: this.ownRim }, casting);
+      axle.add(this.piece(model, `Wheel_${corner}`, this.materials, casting), rim); pivot.add(axle); pivot.position.fromArray(at);
+      if (model.nodes[`Caliper_${corner}`]) pivot.add(this.piece(model, `Caliper_${corner}`, this.materials, casting));      // follows the wheel but does not spin
       this.group.add(pivot);
-      this.wheels.push({ pivot, axle, height: at[1] });
+      this.wheels.push({ pivot, axle, rim, way, track, at, height: at[1], other: {} });
     }
-    this.steering = parts('SteeringWheel');
+    this.steering = this.piece(model, 'SteeringWheel', this.materials, casting);
     this.steering.position.fromArray(model.nodes.SteeringWheel.at);
     this.steeringRest = this.steering.quaternion.clone();
     this.group.add(this.steering);
 
-    // From the driver's seat the backs of the panels show; this paints them black. Hidden in the outside views.
-    const black = new THREE.MeshBasicMaterial({ color: C.underside, side: THREE.BackSide });
-    for (const { material, geometry } of model.meshes.Body) if (D.undersideOf.split(' ').includes(material)) this.undersides.add(new THREE.Mesh(geometry, black));
-    this.undersides.visible = false;
-    this.group.add(this.undersides);
-
     this.dials = this.makeDials();
+    const set = this.materials;
     set.tailRed.emissive.set(GAME.lamps.tail); set.tailWhite.emissive.set(GAME.lamps.reverse); set.headBulb.emissive.set(GAME.lamps.head); set.headBowl.emissive.set(GAME.lamps.head);
     this.lightsOn = false; this.brakeGlow = 0;
-    this.setInside(false);
-    scene.add(this.group);
+    this.enter(place);
+  }
 
-    const S = GAME.light.carShadow, eye = sun.shadow.camera;
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(S.pixels, S.pixels);
-    eye.left = eye.bottom = -S.size / 2; eye.right = eye.top = S.size / 2; eye.near = 1; eye.far = S.distance * 2;
-    sun.shadow.bias = S.bias; sun.shadow.normalBias = S.normalBias; sun.shadow.radius = S.softness;
+  // One node of a model with its materials.
+  piece(model, node, look, casting) {
+    const piece = new THREE.Group(), { mesh: name, turn } = model.nodes[node];
+    for (const { material, geometry } of model.meshes[name]) {
+      const mesh = new THREE.Mesh(geometry, look[material]);
+      mesh.name = material;
+      mesh.castShadow = casting.includes(material);
+      mesh.receiveShadow = true;
+      if (look[material].transparent) mesh.renderOrder = 10;
+      piece.add(mesh);
+    }
+    piece.quaternion.fromArray(turn);
+    return piece;
+  }
+
+  // Stand in another place, in the light there.
+  enter(place) {
+    this.place = place;
+    place.scene.add(this.group);
+    for (const material of this.everything) { material.envMap = place.reflections; material.envMapIntensity = place.strength; }
+    this.sunOnCar.value = 1;
+    this.setInside(false);
+  }
+
+  // Put on what was chosen in the garage. `spec` is the car's settings with all of it worked in.
+  fit(spec, parts) {
+    const offers = OFFERS[this.name], chosen = this.chosen = Object.fromEntries(Object.entries(parts).map(([place, option]) => [place, offers[place].options[option]]));
+    const asItCame = place => parts[place] === Object.keys(offers[place].options)[0], replaced = GARAGE.shapes.replaces.split(' '), casting = GARAGE.shadowFrom.split(' ');
+    this.spec = spec;
+    for (const [place, piece] of Object.entries(this.own)) piece.visible = asItCame(place) || !replaced.includes(place);
+    const wanted = Object.values(chosen).filter(option => 'part' in option).map(option => option.part);
+    for (const part of wanted) if (!this.added[part]) this.group.add(this.added[part] = this.piece(readModel(`${this.name}-parts`), part, this.kit, casting));
+    for (const [part, piece] of Object.entries(this.added)) piece.visible = wanted.includes(part);
+
+    // what the parts, the bonnet and the windows are made of
+    const all = { ...this.kit, ...this.materials }, { bonnet } = spec.drawing, { material } = chosen.finish, skin = all['skin' in chosen.bonnet ? chosen.bonnet.skin : bonnet];
+    this.colored = false;                                     // whether any part on the car takes the colour chosen for them
+    for (const [part, piece] of Object.entries(this.added)) for (const mesh of piece.children) if (mesh.name === 'kit') {
+      const vents = 'part' in chosen.bonnet && part === chosen.bonnet.part;
+      mesh.material = vents && material === 'paint' ? skin : all[material];      // painted vents are painted like the bonnet they are in
+      if (piece.visible) this.colored = true;
+    }
+    for (const mesh of this.own.bonnet.children) if (mesh.name === bonnet) mesh.material = skin;
+    this.windows = 'alpha' in chosen.glass ? chosen.glass : spec.materials.glass;
+    this.materials.glass.color.set(this.windows.color); this.materials.glass.opacity = this.windows.alpha;
+
+    // wheels of another design, scaled to this car's; wide arches move them out, lowering springs move them up into the body
+    const { radius, face, studs } = spec.kit.rims, R = GARAGE.rims, { rim } = { rim: '', ...chosen.wheels };
+    for (const wheel of this.wheels) {
+      wheel.rim.visible = !rim;
+      if (rim && !wheel.other[rim]) {
+        const design = wheel.other[rim] = new THREE.Group(), model = readModel('garage');
+        design.add(...[rim, `Nuts_${studs}`].map(node => this.piece(model, node, this.kit, casting)));
+        design.scale.set(wheel.way * face / R.face, radius / R.radius, radius / R.radius);
+        wheel.axle.add(design);
+      }
+      for (const [name, design] of Object.entries(wheel.other)) design.visible = name === rim;
+      wheel.pivot.position.x = wheel.at[0] + wheel.way * (spec.dimensions[wheel.track] - CARS[this.name].dimensions[wheel.track]) * MM / 2;
+      wheel.axle.scale.x = spec.drawing.wheelWide;
+      wheel.height = wheel.at[1] + spec.drive.drop;
+    }
+    this.boostGauge();
   }
 
   makeDials() {
@@ -63,19 +117,13 @@ class CarView {
       const hand = new THREE.Mesh(needle.geometry(), paint), cap = new THREE.Mesh(hub.geometry(), new THREE.MeshBasicMaterial({ color: look.hub }));
       hand.position.z = C.needleLift * MM; cap.position.z = C.hubLift * MM;
       dial.add(face, hand, cap); group.add(dial);
-      out[name] = { face, hand };
+      out[name] = { face, hand, dial };
       return dial;
     };
     for (const [i, name] of this.spec.dials.order.split(' ').entries()) {
       const dial = add(name, big);
       dial.position.set((b.w + (i ? -1 : 1) * b.dialGap) * MM, y, z);
       dial.rotation.y = Math.PI;                              // facing the driver
-    }
-    this.small = [];
-    if (this.spec.dials.boost) {
-      const G = I.boostGauge, place = ({ s, w, h }) => new THREE.Vector3(w * MM, (h - size.lowered) * MM, (size.wheelbase / 2 - s) * MM), at = place(G), eye = place(I.eye), dial = add('boost', G.radius * MM);
-      dial.position.copy(at); dial.lookAt(eye); dial.translateZ(C.dialLift * MM);
-      this.small.push('boost');
     }
     const D = GAME.cabin.display, [canvas, g] = makeCanvas(D.pixels, Math.round(D.pixels * D.high / D.wide)), texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -85,14 +133,31 @@ class CarView {
     out.display = { g, texture, shown: '' };
     group.visible = false;
     this.group.add(group);
-    out.group = group;
+    out.group = group; out.add = add;
     return out;
+  }
+
+  // The extra dial for the turbo's pressure, turned to the driver. The Supra has one built in, other cars get it in a small housing together with a turbo.
+  boostGauge() {
+    const { interior: { boostGauge: G, eye }, dimensions: { wheelbase, lowered }, dials: { boost } } = this.spec;
+    if (boost && !this.dials.boost) {
+      const place = ({ s, w, h }) => new THREE.Vector3(w * MM, (h - lowered) * MM, (wheelbase / 2 - s) * MM), dial = this.dials.add('boost', G.radius * MM);
+      dial.position.copy(place(G)); dial.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(place(eye), dial.position, CarView.up)); dial.translateZ(GAME.cabin.dialLift * MM);
+      if (G.housing === 'added') {
+        const cup = new Shape(), r = (G.radius + GAME.cabin.gaugeEdge) * MM, back = -GAME.cabin.dialLift * MM;
+        cup.bar([[0, 0, back - G.depth * MM, r * 0.7], [0, 0, back - G.depth * 0.6 * MM, r], [0, 0, back, r]], 24, { capped: true });
+        const shape = cup.geometry();
+        shape.setAttribute('shade', new THREE.BufferAttribute(new Float32Array(cup.count).fill(1), 1));
+        dial.add(new THREE.Mesh(shape, this.materials.gauge));
+      }
+    }
+    if (this.dials.boost) this.dials.boost.dial.visible = Boolean(boost);
   }
 
   // Redraw the cabin dial faces, for km/h or mph. A rev counter with a lamp for the second camshaft has a face with it dark and one with it lit.
   setFaces(units) {
     const size = GAME.cabin.dialPixels, { camLamp: word, look } = this.spec.dials;
-    for (const name of ['speed', 'revs', ...this.small]) {
+    for (const name of ['speed', 'revs', ...(this.spec.dials.boost ? ['boost'] : [])]) {
       const dial = this.dials[name], spec = dialSpec(this.spec.dials, name, units), lamp = name === 'revs' && word;
       for (const old of dial.looks || []) old.dispose();
       dial.looks = (lamp ? [false, true] : [false]).map(lit => {
@@ -109,20 +174,25 @@ class CarView {
 
   show(on) { this.group.visible = on; }
 
-  // The wheels take on the look of the material that the paint names.
+  // The car's own wheels take on the look of the material that the paint names, unless they have been given a colour of their own.
   setPaint(paint) {
-    const { materials, drawing } = this.spec;
-    for (const [name, look] of [['paint', paint], [drawing.wheels, materials[paint.wheels]]]) { const M = this.materials[name]; M.color.set(look.color); M.metalness = look.metallic; M.roughness = look.roughness; }
+    const { materials, drawing, paints } = this.spec, M = this.materials, { rims } = this.chosen;
+    const give = (material, { color, metallic, roughness }) => { material.color.set(color); material.metalness = metallic; material.roughness = roughness; };
+    const own = materials['wheels' in paint ? paint.wheels : Object.values(paints)[0].wheels];
+    give(M.paint, paint); M.paint.clearcoat = 'coat' in paint ? paint.coat : materials.paint.coat;
+    give(M[drawing.wheels], own);
+    give(this.ownRim, 'color' in rims ? rims : own); give(this.kit.rim, 'color' in rims ? rims : GARAGE.materials.rim);
   }
 
   setInside(inside) {
     const C = GAME.cabin, M = this.materials;
-    this.undersides.visible = this.dials.group.visible = inside;
-    M.glass.opacity = inside ? C.glassInside : this.spec.materials.glass.alpha;
-    for (const name of this.spec.drawing.brighten.split(' ')) M[name].envMapIntensity = GAME.reflections.strength * (inside ? C.lightInside : 1);
+    this.dials.group.visible = inside;
+    for (const back of this.backs) back.visible = inside;
+    M.glass.opacity = inside ? C.glassInside : (this.windows || this.spec.materials.glass).alpha;
+    for (const name of this.spec.drawing.brighten.split(' ')) M[name].envMapIntensity = this.place.strength * (inside ? C.lightInside : 1);
   }
 
-  update(car, dt, sunAt) {
+  update(car, dt) {
     const at = this.at || (this.at = [0, 0, 0]);
     car.origin(at);
     this.group.position.fromArray(at);
@@ -143,11 +213,12 @@ class CarView {
     M.tailWhite.emissiveIntensity = car.gear < 0 ? L.reversePower : 0;
     M.headBulb.emissiveIntensity = this.lightsOn ? L.headPower : 0;
     M.headBowl.emissiveIntensity = this.lightsOn ? L.bowlPower : 0;
-    this.sunOnCar.value = ease(this.sunOnCar.value, sunAt(at[0], at[2]), GAME.light.shadeSpeed, dt);
+    this.sunOnCar.value = ease(this.sunOnCar.value, this.place.lightAt(at[0], at[2]), GAME.light.shadeSpeed, dt);
 
-    this.sun.target.position.fromArray(at);
-    this.sun.position.fromArray(at).addScaledVector(SUN, GAME.light.carShadow.distance);
-    this.sun.updateMatrixWorld(); this.sun.target.updateMatrixWorld();
+    const { light, from, distance } = this.place;
+    light.target.position.fromArray(at);
+    light.position.fromArray(at).addScaledVector(from, distance);
+    light.updateMatrixWorld(); light.target.updateMatrixWorld();
   }
 
   // boost is in bar
@@ -166,8 +237,17 @@ class CarView {
     face.material.map = looks[wild ? looks.length - 1 : 0];
     this.dials.speed.hand.rotation.z = -dialAngle(dialSpec(this.spec.dials, 'speed', units), speed);
     this.dials.revs.hand.rotation.z = -dialAngle(dialSpec(this.spec.dials, 'revs', units), rpm / 1000);
-    if (this.dials.boost) this.dials.boost.hand.rotation.z = -dialAngle(this.spec.dials.boost, boost);
+    if (this.spec.dials.boost) this.dials.boost.hand.rotation.z = -dialAngle(this.spec.dials.boost, boost);
   }
 }
 CarView.twist = new THREE.Quaternion();
 CarView.up = new THREE.Vector3(0, 1, 0);
+
+// Lets a light throw the car's shadow, sharp enough for the few metres around it.
+function castCarShadow(light) {
+  const S = GAME.light.carShadow, eye = light.shadow.camera;
+  light.castShadow = true;
+  light.shadow.mapSize.set(S.pixels, S.pixels);
+  eye.left = eye.bottom = -S.size / 2; eye.right = eye.top = S.size / 2; eye.near = 1; eye.far = S.distance * 2;
+  light.shadow.bias = S.bias; light.shadow.normalBias = S.normalBias; light.shadow.radius = S.softness;
+}

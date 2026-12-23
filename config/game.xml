@@ -453,6 +453,8 @@
     <dialPixels>256</dialPixels>
     <!-- mm that the dials, their needles and hubs stand in front of each other -->
     <dialLift>3.5</dialLift><needleLift>1</needleLift><hubLift>0.8</hubLift><hubThick>1.6</hubThick>
+    <!-- the housing of an extra gauge is this much wider than its dial, in mm -->
+    <gaugeEdge>5</gaugeEdge>
     <!-- the small display between the dials: width and height in mm, and its colours. Each car says how far below the middle of the dials it sits -->
     <display><wide>58</wide><high>25</high><back>#8e9a86</back><ink>#16190f</ink><pixels>256</pixels><textSize>0.82</textSize><speedAt>0.62 0.55</speedAt><gearAt>0.83 0.55</gearAt></display>
     <!-- the colour of the backs of panels that can be seen from inside -->
@@ -474,8 +476,12 @@
     <apart>1.03</apart>
     <!-- sizes and places as shares of the dial's radius: the label in the cabin; the number and the word under it on the screen -->
     <camLamp><size>0.2</size><at>-0.215</at></camLamp>
-    <!-- the boost on the screen: an arc between these angles, clockwise from straight up, in the middle of the rev counter -->
-    <boostArc><sweep>-100 100</sweep><at>0.33</at><width>0.075</width><dark>#2b2d32</dark><light>#59b7ff</light></boostArc>
+    <!-- the boost on the screen: an arc between these angles, clockwise from straight up. It is in the middle of the rev counter,
+         or along the bottom of its rim if the lamp for the second camshaft has that place -->
+    <boostArc>
+      <middle><sweep>-100 100</sweep><at>0.33</at></middle><rim><sweep>222 138</sweep><at>0.957</at></rim>
+      <width>0.075</width><dark>#2b2d32</dark><light>#59b7ff</light>
+    </boostArc>
     <labelSize>0.2</labelSize><labelAt>0.52</labelAt><numberSize>0.42</numberSize><numberAt>0.45</numberAt><underAt>0.78</underAt>
     <!-- the room kept free beside that number, and how much of a figure's size it fills in height: figures of the scale that would touch it are left out -->
     <numberRoom>0.03</numberRoom><figureHigh>0.75</figureHigh>

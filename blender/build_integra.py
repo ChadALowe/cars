@@ -19,6 +19,7 @@ from integrakit.wheels import Wheels  # noqa: E402
 from golfkit import output  # noqa: E402
 from golfkit.config import Config  # noqa: E402
 from golfkit.mesher import Mesher, Scene  # noqa: E402
+from tuningkit.parts import Parts  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 
@@ -34,9 +35,10 @@ def main():
     trim.build()
     cabin = Interior(cfg, mesher, scene, shell, trim)
     cabin.build()
+    kit = Parts(cfg, Config(os.path.join(ROOT, "config", "garage.xml")), scene, scene.objects).build()
     wheels = Wheels(cfg, scene, trim)
     wheel_parts = wheels.build()
-    output.finish(cfg, scene, wheel_parts, cabin, "Honda_Integra_DC5", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started, calipers=wheels.calipers(),
+    output.finish(cfg, scene, wheel_parts, cabin, "Honda_Integra_DC5", cfg.text("model"), opt["out"] or os.path.join(ROOT, "model"), opt, started, kit, calipers=wheels.calipers(),
                   plain=cfg.text("shading.plain").split())
 
 

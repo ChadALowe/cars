@@ -44,7 +44,7 @@ async function start(saved) {
   const tell = async name => { ui.loading(name, ++steps / 6); await shown(); };
   const world = await buildWorld(renderer, scene, tell);
   await tell('Fetching the car');
-  const { track, land, solids, loose, verge, sky, sun } = world;
+  const { place: road, track, land, solids, loose, verge } = world;
   const camera = new CarCamera(eye, land), laps = new Laps(track), sound = new Sound(), backfire = new Backfire(strength => sound.pop(strength));
   const skids = new SkidMarks(scene, land), puffs = new Puffs(scene), dials = new ScreenDials(byId('dials'));
   const input = new Input(act, { start: () => { camera.look.held = true; }, move: (x, y) => { camera.drag(x, y); stale = true; }, end: () => { camera.look.held = false; } }, kind => { if (ui.touch !== (kind === 'touch')) { ui.setTouch(kind === 'touch'); layout(); } });
@@ -53,21 +53,60 @@ async function start(saved) {
   const fixedHit = { bounce: hard.bounce, rub: hard.rub }, railHit = { bounce: hard.bounce, rub: hard.railRub };
   const sharpness = new Sharpness(resize);
 
-  // The cars. One is unpacked when it is first picked, then kept.
-  const garage = {};
-  let car, view, changing = null;
+  // The cars. One is unpacked when it is first picked, then kept. `stand` is the car as it stands in the garage, `car` the same one on the road.
+  const views = {}, figures = new Figures(), revs = { held: false, left: 0 };
+  let car, view, stand = null, room = null, faces = null, changing = null;
   function useCar(name) {
-    const spec = CARS[name], fresh = !garage[name];
-    if (fresh) garage[name] = { car: new Car(land, spec), view: new CarView(scene, spec, readModel(name), sky.reflections, sun) };
+    const fresh = !views[name];
+    if (fresh) views[name] = new CarView(name, road);
     if (view) view.show(false);
-    ({ car, view } = garage[name]);
+    view = views[name];
     view.show(true);
-    camera.useCar(spec); dials.useCar(spec); sound.useCar(spec); backfire.useCar(spec, view);
     ui.useCar(name);
-    for (const setting of ['paint', 'units', 'gears', 'aids', 'lights']) apply(setting, choices.get(setting));
-    toGrid();
+    fit(); toGrid(); ui.showTuned(car.spec);
     if (fresh) { view.setInside(true); render(1 / 60); view.setInside(false); }      // draw all its parts once, so the first change of view doesn't stutter
   }
+  // Put on the parts that were chosen, and make the car drive as it should with them.
+  function fit() {
+    const name = choices.get('car'), spec = tuned(name, choices.tune);
+    car = new Car(land, spec);
+    view.fit(spec, choices.tune);
+    camera.useCar(spec); dials.useCar(spec); sound.useCar(spec); backfire.useCar(spec, view);
+    for (const setting of ['paint', 'gears', 'aids', 'lights']) apply(setting, choices.get(setting));
+    if (faces !== spec.dials) { faces = spec.dials; apply('units', choices.get('units')); }
+    if (mode === 'garage') park(spec);
+  }
+
+  // Stand the car in the garage as it is now, and work out what it can do.
+  function park(spec) {
+    const name = choices.get('car'), units = choices.get('units'), show = (now, standard) => { bay.showFigures(now, standard, units); stale = true; };
+    stand = new Car(FLAT, spec); stand.automatic = false; stand.gear = 0;
+    view.update(stand, 1); room.show(view, spec);
+    figures.ask(name, CARS[name], units, standard => { if (drivesOtherwise(name, spec)) figures.ask(`${name} ${JSON.stringify(choices.tune)}`, spec, units, now => show(now, standard)); else show(standard, standard); });
+  }
+  async function openGarage() {
+    try {
+      if (!room) { ui.busy(true); await shown(); room = new Room(renderer, scene.fog); }
+      go('garage');
+    } finally { ui.busy(false); }
+  }
+  // In there the engine runs only while it is revved, and a moment longer.
+  function idle(gap) {
+    figures.update();
+    if (revs.held) revs.left = GARAGE.rev.after;
+    else if (revs.left > 0) revs.left = Math.max(0, revs.left - gap); else return;
+    stand.controls.gas = revs.held ? 1 : 0;
+    const count = Math.max(1, Math.ceil(gap * GAME.physics.stepsPerSecond));
+    for (let i = 0; i < count; i++) stand.step(gap / count);
+    backfire.update(stand, gap);
+    sound.update(stand, { quiet: revs.left === 0, inside: false });
+  }
+  const bay = new GarageScreen({ get: name => choices.get(name), pick: (...what) => ui.pick(...what) }, {
+    turn: (place, atOnce) => { camera.show(place || GARAGE.kitView, { atOnce: atOnce || calm.matches, drift: !place && !calm.matches }); stale = true; },
+    rev: on => { if (on) sound.start(); revs.held = on; stale = true; },
+    colored: () => view.colored,
+  });
+
   async function changeCar(name) {
     ui.useCar(name);                                          // the words and colours change at once, the car a moment later
     await shown();
@@ -92,10 +131,11 @@ async function start(saved) {
     if (changing) { changing.then(() => act(what)); return; }
     if (what === 'drive') { sound.start(); go('drive'); if (!helped) { helped = true; ui.toast(ui.touch ? byId('help-touch').textContent : byId('help-keys').textContent, GAME.messages.help, now); } }
     else if (what === 'settings') go('settings');
+    else if (what === 'garage') { sound.start(); changing = openGarage().finally(() => { changing = null; }); }
     else if (what === 'pause') {
       if (mode === 'drive') go('menu');
       else if (mode === 'menu') { sound.start(); go('drive'); }
-      else if (mode === 'settings') go('start');
+      else if (mode === 'settings' || mode === 'garage') go('start');
     }
     else if (what === 'restart') { toGrid(); sound.start(); go('drive'); ui.clearToast(); }
     else if (what === 'cars') { toGrid(); ui.clearToast(); go('start'); }
@@ -106,9 +146,13 @@ async function start(saved) {
     else if (what === 'shiftUp' || what === 'shiftDown') { if (!car.automatic) car.shiftBy(what === 'shiftUp' ? 1 : -1); }
   }
   function go(name) {
+    const was = mode;
     mode = name; input.live = name === 'drive'; stale = true;
     if (name !== 'drive') { input.release(); sound.update(car, { quiet: true, inside: false }); }
-    view.setInside(name !== 'start' && name !== 'settings' && camera.view === 'cockpit');
+    if (was === 'garage' && name !== 'garage') { revs.held = false; revs.left = 0; view.enter(road); camera.leave(); toGrid(); }
+    if (name === 'garage') { view.enter(room.place); backfire.clear(); bay.enter(); park(car.spec); }
+    view.setInside((name === 'drive' || name === 'menu') && camera.view === 'cockpit');
+    if (name === 'start') ui.showTuned(car.spec);
     ui.show(name);
     layout();
   }
@@ -116,7 +160,8 @@ async function start(saved) {
   function apply(name, value) {
     stale = true;
     if (name === 'car') changing = changeCar(value);
-    else if (name === 'paint') view.setPaint(CARS[choices.get('car')].paints[value]);
+    else if (name === 'paint') view.setPaint(PAINTS[choices.get('car')][value]);
+    else if (name === 'kit' || name in choices.tune) { fit(); if (mode !== 'garage') toGrid(); }
     else if (name === 'units') { view.setFaces(value); dials.resize(value); }
     else if (name === 'gears') { car.automatic = value === 'automatic'; if (car.automatic && car.gear === 0) car.shift(1); ui.setGears(value); }
     else if (name === 'steering') { ui.setSteering(value); layout(); }
@@ -138,6 +183,10 @@ async function start(saved) {
     else if (mode === 'start') {                              // the car stands where the title and the card leave room for it
       const title = document.querySelector('#start header').getBoundingClientRect(), card = document.querySelector('#start .grille').getBoundingClientRect();
       camera.shift = tall ? [0, 1 - 2 * lerp(title.bottom, card.top, shift.startDown) / innerHeight] : [card.right / innerWidth, shift.startUp];
+    }
+    else if (mode === 'garage') {                             // and here in what the figures and the parts leave free
+      const top = byId('figures').getBoundingClientRect().bottom, card = document.querySelector('#bay .grille').getBoundingClientRect();
+      camera.shift = tall ? [0, 1 - (top + card.top) / innerHeight] : [card.right / innerWidth, -top / innerHeight];
     }
     dials.resize(choices.get('units'));
   }
@@ -187,7 +236,14 @@ async function start(saved) {
   }
 
   function render(gap) {
-    view.update(car, gap, world.sunAt);
+    if (mode === 'garage') {
+      view.update(stand, gap);
+      camera.update(gap, stand, false, canvas.width / canvas.height);
+      room.update(eye.position);
+      renderer.render(room.scene, eye);
+      return;
+    }
+    view.update(car, gap);
     camera.update(gap, car, mode === 'drive' || mode === 'menu', canvas.width / canvas.height);
     puffs.update(gap, canvas.height, eye.fov);
     verge.update(eye.position);
@@ -200,7 +256,8 @@ async function start(saved) {
     const gap = Math.min((time - last) / 1000, S.longestFrame);
     last = time;
     if (gap <= 0 || document.hidden || mode === 'loading' || mode === 'lost') return;
-    const still = mode === 'menu' || ((mode === 'start' || mode === 'settings') && calm.matches);
+    if (mode === 'garage') idle(gap);
+    const still = mode === 'menu' || ((mode === 'start' || mode === 'settings' || (mode === 'garage' && !revs.left)) && calm.matches);
     if (still && !stale) return;
     stale = false;
     if (mode !== 'menu') { now += gap; clock.value = now; }
@@ -221,12 +278,13 @@ async function start(saved) {
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'drive') go('menu');
+    if (document.hidden) bay.press(false);
     if (sound.context && document.hidden) sound.context.suspend().catch(() => {});
   });
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ choices: choices.all }));
   // for tests and for the curious
-  window.golf = { clock, puffs, camera, input, laps, world, sound, choices, ui, renderer, sharpness, eye, backfire, act, drive, rescue, putOnRoad, get mode() { return mode; }, get car() { return car; }, get view() { return view; } };
+  window.golf = { clock, puffs, camera, input, laps, world, sound, choices, ui, renderer, sharpness, eye, backfire, act, drive, rescue, putOnRoad, bay, figures, revs, get room() { return room; }, get stand() { return stand; }, get mode() { return mode; }, get car() { return car; }, get view() { return view; } };
 }
 
 (function begin() {

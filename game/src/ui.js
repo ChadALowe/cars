@@ -31,6 +31,9 @@ class Screens {
     document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
     byId('drive').addEventListener('click', () => act('drive'));
     byId('settings').addEventListener('click', () => act('settings'));
+    for (const id of ['garage', 'to-garage']) byId(id).addEventListener('click', () => act('garage'));
+    byId('bay-drive').addEventListener('click', () => act('drive'));
+    byId('bay-done').addEventListener('click', () => act('pause'));
     byId('resume').addEventListener('click', () => act('pause'));
     byId('restart').addEventListener('click', () => act('restart'));
     byId('change').addEventListener('click', () => act('cars'));
@@ -53,12 +56,25 @@ class Screens {
   // The name, the line under it and the paints of the chosen car. The style sheet does the rest, by data-car.
   useCar(name) {
     if (this.game.dataset.car === name) return;
-    const { words, paints } = CARS[name];
+    const { words } = CARS[name];
     this.game.dataset.car = name;
-    this.write('car-name', words.name); this.write('car-line', words.line); this.write('car-tip', words.tip);
-    for (const old of byId('paints').querySelectorAll('label')) old.remove();
-    for (const [id, paint] of Object.entries(paints)) byId('paints').append(this.pick('paint', id, [['dot', '', paint.color], ['name', paint.name]]));
+    this.write('car-name', words.name); this.write('car-tip', words.tip);
+    this.showPaints();
   }
+  // The car's own paints, and the garage's if it wears one of those.
+  showPaints() {
+    const { car } = this.game.dataset, now = this.choices.paints[car], box = byId('paints');
+    for (const old of box.querySelectorAll('label')) old.remove();
+    for (const [id, paint] of Object.entries(PAINTS[car])) if (id in CARS[car].paints || id === now) box.append(this.pick('paint', id, [['dot', '', paint.color], ['name', paint.name]]));
+  }
+
+  // What became of the car in the garage, in place of the line under its name.
+  showTuned(spec) {
+    const { car } = this.game.dataset, [power, weight] = [Figures.power(spec), spec.drive.mass].map(value => Math.round(value).toLocaleString('en'));
+    this.write('car-line', drivesOtherwise(car, spec) ? `Tuned in your garage: ${power} hp and ${weight} kg.` : CARS[car].words.line);
+    this.showPaints();
+  }
+  busy(on) { for (const id of ['garage', 'to-garage']) byId(id).textContent = on ? 'Opening' : 'Garage'; }
 
   setTouch(on) { this.touch = on; this.game.classList.toggle('with-touch', on); }
   setSteering(way) { this.game.classList.toggle('with-arrows', way === 'arrows'); }
@@ -68,17 +84,17 @@ class Screens {
   loading(step, share) { byId('loading-step').textContent = step; byId('loading-bar').style.transform = `scaleX(${share})`; }
   failed(message) { this.show('loading'); byId('loading').classList.add('failed'); byId('loading-step').textContent = message; byId('reload').hidden = false; byId('reload').onclick = () => location.reload(); }
 
-  // name: loading, start, drive, menu (paused) or settings (from the start screen)
+  // name: loading, start, garage, drive, menu (paused) or settings (from the start screen)
   show(name) {
     this.shown = name;
     this.game.dataset.screen = name;
-    const visible = { loading: ['loading'], start: ['start'], drive: ['hud', 'touch'], menu: ['hud', 'panel'], settings: ['panel'] }[name];
-    for (const id of ['loading', 'start', 'hud', 'touch', 'panel']) byId(id).hidden = !visible.includes(id);
+    const visible = { loading: ['loading'], start: ['start'], garage: ['bay'], drive: ['hud', 'touch'], menu: ['hud', 'panel'], settings: ['panel'] }[name];
+    for (const id of ['loading', 'start', 'bay', 'hud', 'touch', 'panel']) byId(id).hidden = !visible.includes(id);
     byId('panel-title').textContent = name === 'menu' ? 'Paused' : 'Settings';
     byId('resume').textContent = name === 'menu' ? 'Drive on' : 'Done';
-    byId('restart').hidden = byId('change').hidden = name !== 'menu';
+    byId('restart').hidden = byId('change').hidden = byId('to-garage').hidden = name !== 'menu';
     if (name === 'menu' || name === 'settings') { byId('panel').scrollTop = 0; byId('resume').focus({ preventScroll: true }); }
-    else if (name === 'start' && !this.touch) byId('drive').focus({ preventScroll: true });
+    else if ((name === 'start' || name === 'garage') && !this.touch) byId(name === 'start' ? 'drive' : 'page-0').focus({ preventScroll: true });
     else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   }
 

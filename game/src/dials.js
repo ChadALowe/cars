@@ -65,12 +65,12 @@ function drawCamLamp(g, x, y, r, word, lit, look) {
   g.restore();
 }
 
-// The turbo's pressure as an arc in the upper half of the rev counter: `share` of it is lit.
-function drawBoost(g, x, y, r, share) {
-  const { sweep: [from, to], at, width, dark, light } = GAME.dials.boostArc, start = rad(from) - Math.PI / 2, long = rad(to - from);
+// The turbo's pressure as an arc in the rev counter, in its `place` 'middle' or 'rim': `share` of it is lit.
+function drawBoost(g, x, y, r, share, place) {
+  const { width, dark, light, [place]: { sweep: [from, to], at } } = GAME.dials.boostArc, start = rad(from) - Math.PI / 2, long = rad(to - from);
   g.save();
   g.lineWidth = r * width; g.lineCap = 'round';
-  for (const [color, part] of [[dark, 1], [light, clamp(share, 0, 1)]]) if (part > 0.01) { g.strokeStyle = color; g.beginPath(); g.arc(x, y, r * at, start, start + long * part); g.stroke(); }
+  for (const [color, part] of [[dark, 1], [light, clamp(share, 0, 1)]]) if (part > 0.01) { g.strokeStyle = color; g.beginPath(); g.arc(x, y, r * at, start, start + long * part, long < 0); g.stroke(); }
   g.restore();
 }
 
@@ -101,7 +101,7 @@ class ScreenDials {
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     g.drawImage(this.face, 0, 0);
     if (this.dials.camLamp) drawCamLamp(g, ...spots.revs, r, this.dials.camLamp, wild, look);
-    if (this.dials.boost) drawBoost(g, ...spots.revs, r, boost / this.dials.boost.top);
+    if (this.dials.boost) drawBoost(g, ...spots.revs, r, boost / this.dials.boost.top, this.dials.camLamp ? 'rim' : 'middle');
     drawNeedle(g, ...spots.speed, r, dialAngle(dialSpec(this.dials, 'speed', this.units), speed), look);
     drawNeedle(g, ...spots.revs, r, dialAngle(dialSpec(this.dials, 'revs', this.units), rpm / 1000), look);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = look.figures;

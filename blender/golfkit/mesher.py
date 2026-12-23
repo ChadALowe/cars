@@ -363,11 +363,15 @@ class Scene:
         self.origin = np.array([self.mid, 0, self.drop])   # add this to parts that are modelled about 0, 0, 0
         self.cfg = cfg
         self.mats, self.objects = {}, []
-        for el in cfg.children("materials"):
-            self.mats[el.tag] = self._material(el.tag)
+        self.add_materials(cfg)
 
-    def _material(self, name):
-        c, k = self.cfg, "materials." + name
+    def add_materials(self, cfg):
+        for el in cfg.children("materials"):
+            self.mats[el.tag] = self._material(cfg, el.tag)
+
+    @staticmethod
+    def _material(c, name):
+        k = "materials." + name
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]

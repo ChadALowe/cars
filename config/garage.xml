@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The tuning garage: everything that all cars share. The first half is for Blender: the shapes of the parts and wheels. The second half is for the
+  game: what the garage offers, what each part changes, and the room itself. What belongs to one car is in that car's file: under "kit" where a part
+  sits and how big it is, under "tuning" its engine's stages and how far it can be lowered.
+  Lengths are millimetres and angles degrees in the first half, metres and degrees in the second.
+-->
+<garage>
+  <!-- the model file with the wheels that fit every car -->
+  <model>garage-wheels</model>
+
+  <!-- the wheels are modelled about 0, 0, 0 -->
+  <dimensions><wheelbase>0</wheelbase><lowered>0</lowered></dimensions>
+  <!-- contact shading baked into the wheels: rays, how far they reach, how dark it gets, rounds of smoothing -->
+  <shading><aoRays>48</aoRays><aoDistance>120</aoDistance><aoStrength>0.7</aoStrength><aoSmooth>1</aoSmooth></shading>
+
+  <materials>
+    <!-- "kit" takes the finish that the player picks -->
+    <kit><color>#131417</color><metallic>0</metallic><roughness>0.32</roughness><coat>1</coat></kit>
+    <kitMetal><color>#b4b8bd</color><metallic>0.9</metallic><roughness>0.28</roughness></kitMetal>
+    <kitDark><color>#0a0a0b</color><metallic>0</metallic><roughness>0.9</roughness></kitDark>
+    <!-- woven carbon: "weave" is the width of one strand in metres, wider than a real one so that it shows on a phone -->
+    <kitCarbon><color>#17181b</color><metallic>0</metallic><roughness>0.42</roughness><coat>1</coat><weave>0.011</weave></kitCarbon>
+    <!-- the garage's wheels: "rim" takes the colour that the player picks -->
+    <rim><color>#c6c9cc</color><metallic>0.7</metallic><roughness>0.3</roughness><coat>1</coat></rim>
+    <rimLip><color>#dfe2e5</color><metallic>1</metallic><roughness>0.16</roughness></rimLip>
+    <rimCap><color>#08090a</color><metallic>0</metallic><roughness>0.14</roughness><coat>1</coat></rimCap>
+  </materials>
+
+  <!-- the shapes of the parts, for Blender (blender/tuningkit/parts.py) -->
+  <shapes>
+    <!-- names of the objects that are not the car's outside -->
+    <skip>FrontPlate* RearPlate* Plate* Tow* Exhaust* Silencer* Underbody* Antenna* Wiper* Mirror*</skip>
+    <!-- places where a new part takes the place of the car's own, own parts that leave no shading on the car since they may come off, and parts that get theirs alone -->
+    <replaces>front rear wing arches exhaust</replaces>
+    <noShade>front rear wing exhaust</noShade>
+    <alone>arches</alone>
+    <!-- strips follow the car this far above its lower edge (grip), with a section this often (step) or wherever a corner turns by this many degrees (turn),
+         but no two closer than "least" where a strip begins or ends.
+         A point this much deeper than its neighbours slipped through a gap between two panels and doesn't count (stray), and strips stand off by up
+         to "bulge" where the car comes out between two sections. Bumps smaller than "soft" are evened out, and strips run straight past notches
+         narrower than "notch". -->
+    <grip>8</grip>
+    <step>34</step>
+    <turn>7</turn>
+    <least>5</least>
+    <stray>12</stray>
+    <bulge>5</bulge>
+    <soft>18</soft>
+    <notch>120</notch>
+    <!-- sections of the strips as "up,out,share": height above the lower edge, distance out from the car's surface at that height, and share of the strip's reach on top of it -->
+    <lip><section>46,-4,0 45,2,0 31,4,0 18,8,0.3 8,7,0.75 2,5,1 -4,4,1 -9,0,0.96 -10,-12,0.8 -10,-60,0</section></lip>
+    <splitter><thickness>11</thickness><rise>26</rise><inner>90</inner></splitter>
+    <!-- plates on the ends of the splitter; their outline as "share of the length,share of the height" -->
+    <fence><thickness>5</thickness><height>64</height><inset>6</inset><outline>0,0.02 0.12,0.62 0.3,0.96 0.4,1 0.86,1 1,0.82</outline></fence>
+    <stay><radius>3.6</radius><foot>0.72</foot></stay>
+    <canard><thickness>3.5</thickness><lip>7</lip><outline>0,0.02 0.12,0.4 0.3,0.72 0.55,0.94 0.8,1 1,0.96</outline></canard>
+    <skirt>
+      <section>64,-4,0 63,2,0 45,5,0.06 27,9,0.38 13,9,0.84 4,7,1 -2,4,1 -7,0,0.96 -8,-12,0.7 -8,-70,0</section>
+      <reach>0,0.55 0.08,0.85 0.25,1 0.72,1 0.9,1.35 1,1.3</reach>
+      <lift>0,0.72 0.15,1 0.72,1 0.92,1.5 1,1.45</lift>
+    </skirt>
+    <blade><rise>24</rise><inner>90</inner><reach>0,0.5 0.07,0.95 0.2,1 0.85,1 1,1.12</reach><fin>0.74 0.985</fin><finHeight>1.05</finHeight><finOutline>0,0.02 0.25,0.36 0.5,0.78 0.68,1 0.9,1 1,0.86</finOutline></blade>
+    <apron><section>72,-4,0 71,2,0 52,4,0.05 30,8,0.42 13,8,0.84 4,6,1 -4,3,1 -9,-1,0.95 -10,-12,0.75 -10,-70,0</section></apron>
+    <spat><section>42,-4,0 41,2,0 26,4,0.1 13,6,0.7 4,5,1 -4,3,1 -8,0,0.95 -9,-12,0.7 -9,-70,0</section></spat>
+    <fin><thickness>6</thickness><out>42</out><deep>40</deep><beside>14</beside></fin>
+    <!-- wide arches: "place,out,share" from the flange (1) to the opening (0), share is that of the arch's face -->
+    <arch>
+      <places>41</places>
+      <soft>20</soft>
+      <section>1,-4,0 1,4,0 0.74,4.6,0 0.69,9.5,0.08 0.5,13,0.44 0.3,11,0.76 0.13,6,0.94 0.02,1,1 -3,-4,0.985 -4,-22,0.8 -4,-46,0 0.05,-46,0</section>
+      <ends>0,0.55 0.1,0.9 0.22,1 0.8,1 0.92,0.92 1,0.6</ends>
+    </arch>
+    <bolt><radius>7</radius><height>5</height><seat>11</seat><distance>104</distance><plate>4.4</plate></bolt>
+    <ducktail><kick>0.42</kick><thickness>9</thickness><sink>5</sink><places>0 0.16 0.34 0.52 0.7 0.86 1</places></ducktail>
+    <!-- the big wing: section, boards and stands as shares of its depth; "dip" lowers its ends -->
+    <blade3>
+      <section>0,0.012 0.02,0.036 0.1,0.052 0.25,0.048 0.5,0.052 0.75,0.086 0.93,0.134 1,0.156 1,0.205 1.016,0.205 1.016,0.146 0.88,0.086 0.68,0.016 0.45,-0.036 0.2,-0.046 0.06,-0.03 0.008,-0.008</section>
+      <dip>0,0 0.45,0 0.72,0.05 1,0.12</dip>
+    </blade3>
+    <board><thickness>5</thickness><outline>-0.05,-0.3,22 -0.1,0.14,30 0.24,0.3,40 1.05,0.37,18 1.1,-0.02,40 0.8,-0.36,34</outline></board>
+    <stand><thickness>8</thickness><grip>0.2 0.6</grip><under>0,-0.01 0.2,-0.034 0.45,-0.026 0.7,0.026 1,0.15</under><bow>14</bow><rim>20</rim><foot>17 5</foot></stand>
+    <louvre><pitch>46</pitch><length>34</length><height>13</height><ends>26</ends><section>0,0 0.3,0.55 0.65,0.92 0.88,1 1,0.97</section></louvre>
+    <!-- bonnet pins: radius of the plate, its height, radius of the pin -->
+    <pin>17 3.5 5</pin>
+    <!-- exhausts: the pipe's section as "share of the radius,distance from its end" with -999 for its far end, where its throat closes, and how far it reaches beyond the car's own -->
+    <pipes>
+      <section>0.94,-60 0.94,-6 0.955,-1 1,0 1.04,-2 1.045,-7 1,-12 1,-999</section>
+      <deep>55</deep>
+      <!-- the gap for them in the strips under the bumper: from the pipe's middle to each side, and "length share" of the strip's reach where it ends -->
+      <room>94</room>
+      <taper>46 0.4</taper>
+      <big><radius>58</radius><out>26</out><length>300</length><beside>0</beside></big>
+      <twin><radius>40</radius><out>20</out><length>280</length><beside>-46 46</beside></twin>
+    </pipes>
+  </shapes>
+
+  <!--
+    The garage's wheels, for Blender (blender/tuningkit/rims.py). They are drawn once at this size and scaled to every car's own rims,
+    see "kit.rims" in the cars' files. Outlines are "radius,offset from the wheel's centre plane", outboard positive.
+  -->
+  <rims>
+    <radius>224</radius>
+    <face>107.5</face>
+    <segments>56</segments>
+    <!-- how far apart they stand in the .blend -->
+    <showApart>720</showApart>
+    <!-- the rim's edge, and from there through the wheel to its inner side -->
+    <edge>210,97 213,103 217,107 221,107.5 224,103 223,97</edge>
+    <barrel>205,30 200,0 206,-60 216,-100</barrel>
+    <!-- rounding where the spokes' faces drop away, how much the light bends there, and the depth of their sides -->
+    <roll>3</roll>
+    <tilt>0.8</tilt>
+    <depth>28</depth>
+    <!-- distance between points on the edges of the openings -->
+    <step>10</step>
+    <cap>0,68 20,67.5 27,65 30,61 30,50</cap>
+    <nut><circle4>50</circle4><circle5>57</circle5><radius>10</radius><from>52</from><to>71</to></nut>
+    <designs>
+      <!-- "face" is the disc that the openings are cut from; "lip" is polished, otherwise the rim's edge has the wheel's colour -->
+      <six>
+        <face>0,58 74,58 100,62 150,76 192,88 206,91 210,97</face>
+        <polished>no</polished>
+        <!-- openings between straight spokes: how many, "radius,half width of a spoke", from and to these radii, corners at the rim and at the hub -->
+        <spokes><count>6</count><half>70,25 120,20 200,20</half><between>76 198</between><corners>15 9</corners></spokes>
+      </six>
+      <mesh>
+        <face>0,56 66,56 90,54 150,56 186,60 198,60 204,66 210,97</face>
+        <polished>yes</polished>
+        <!-- crossed arms: how many each way, from the hub's radius to the rim's, their width, the radius of the openings' corners -->
+        <crossed><count>12</count><between>70 194</between><width>12</width><corner>4.5</corner></crossed>
+      </mesh>
+      <star>
+        <face>0,48 66,48 100,53 150,66 184,72 200,74 206,80 210,97</face>
+        <polished>yes</polished>
+        <spokes><count>5</count><half>72,31 120,24 160,23 196,30</half><between>84 192</between><corners>20 13</corners></spokes>
+      </star>
+      <blade>
+        <face>0,58 70,58 110,63 160,77 196,89 206,92 210,97</face>
+        <polished>no</polished>
+        <spokes><count>12</count><half>66,10 120,8 200,9.5</half><between>78 199</between><corners>9 6</corners></spokes>
+      </blade>
+      <fan>
+        <face>0,60 50,62 80,70 112,82 150,91 190,96 204,95 210,97</face>
+        <polished>no</polished>
+        <!-- slanted slots: how many, and one's outline as "radius,degrees,radius of the corner" -->
+        <slots><count>24</count><outline>118,-3.4,3 186,3.2,4 186,10.4,5 118,1.6,3</outline></slots>
+      </fan>
+    </designs>
+  </rims>
+
+  <!-- =============================== for the game =============================== -->
+
+  <!-- the materials of the parts that throw a shadow -->
+  <shadowFrom>kit rim</shadowFrom>
+
+  <!-- woven carbon: how dark and light its strands are against its colour, and what is left of it from far away -->
+  <weave><dark>0.5</dark><light>2.1</light><far>1.15</far></weave>
+
+  <!-- the garage's pages, and the places on the car that each of them shows -->
+  <pages list="yes">
+    <page><name>Kits</name><places>kit finish</places></page>
+    <page><name>Body</name><places>front sides rear wing arches bonnet exhaust finish glass</places></page>
+    <page><name>Wheels</name><places>wheels rims tyres springs</places></page>
+    <page><name>Engine</name><places>engine gearing weight</places></page>
+    <page><name>Paint</name><places>paint</places></page>
+  </pages>
+
+  <!--
+    The places and what each of them offers. The first option is always the way the car comes.
+    view: where the camera goes to show the place: degrees round the car from its nose, degrees up, distance (1 = as far as the whole car needs),
+    then the point it looks at, in metres up and forward from the middle of the car.
+    An option may name a "part" out of the car's file of parts, and list what it does to the car's settings. Every key in such a list is the path
+    of a key in the car's own file: "set" puts something else there, "plus" adds, "times" multiplies, and "bend" multiplies a curve by another one,
+    given as "share of the rev limit,times". A word instead of a number is the path of the key that holds it, in the car's file or in this one.
+    drive.air is downforce, as the area in m2 that presses on an axle in the wind.
+  -->
+  <places>
+    <front>
+      <name>Front</name><view>36 6 0.74 0.4 1.2</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <lip><name>Lip</name><part>front_lip</part><plus><drive.air.front>0.07</drive.air.front><drive.mass>3</drive.mass></plus></lip>
+        <splitter><name>Splitter</name><part>front_splitter</part><plus><drive.air.front>0.55</drive.air.front><drive.dragArea>0.03</drive.dragArea><drive.mass>7</drive.mass></plus></splitter>
+      </options>
+    </front>
+    <sides>
+      <name>Sides</name><view>66 6 0.82 0.4 0.1</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <skirts><name>Skirts</name><part>sides_skirts</part><plus><drive.air.front>0.02</drive.air.front><drive.air.rear>0.02</drive.air.rear><drive.mass>7</drive.mass></plus></skirts>
+        <blades><name>Blades</name><part>sides_blades</part><plus><drive.air.front>0.05</drive.air.front><drive.air.rear>0.05</drive.air.rear><drive.mass>5</drive.mass></plus></blades>
+      </options>
+    </sides>
+    <rear>
+      <name>Rear</name><view>152 5 0.72 0.42 -1.2</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <apron><name>Apron</name><part>rear_apron</part><plus><drive.air.rear>0.03</drive.air.rear><drive.mass>4</drive.mass></plus></apron>
+        <diffuser><name>Diffuser</name><part>rear_diffuser</part><plus><drive.air.rear>0.2</drive.air.rear><drive.dragArea>-0.01</drive.dragArea><drive.mass>5</drive.mass></plus></diffuser>
+      </options>
+    </rear>
+    <wing>
+      <name>Wing</name><view>146 17 0.76 0.9 -1</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <none><name>None</name><plus><drive.air.rear>-0.06</drive.air.rear><drive.dragArea>-0.01</drive.dragArea><drive.mass>-4</drive.mass></plus></none>
+        <lip><name>Ducktail</name><part>wing_lip</part><plus><drive.air.rear>0.12</drive.air.rear></plus></lip>
+        <gt><name>Big wing</name><part>wing_gt</part><plus><drive.air.rear>1</drive.air.rear><drive.dragArea>0.09</drive.dragArea><drive.mass>6</drive.mass></plus></gt>
+      </options>
+    </wing>
+    <arches>
+      <name>Arches</name><view>58 6 0.8 0.42 0.7</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <wide><name>Wide</name><part>arches_wide</part>
+          <plus><dimensions.trackFront>tuning.wider</dimensions.trackFront><dimensions.trackRear>tuning.wider</dimensions.trackRear><dimensions.width>tuning.wider</dimensions.width><drive.dragArea>0.03</drive.dragArea><drive.mass>14</drive.mass></plus>
+          <times><drive.frontAxle.grip>1.03</drive.frontAxle.grip><drive.rearAxle.grip>1.03</drive.rearAxle.grip><drawing.wheelWide>1.16</drawing.wheelWide></times></wide>
+      </options>
+    </arches>
+    <bonnet>
+      <name>Bonnet</name><view>30 27 0.74 0.72 0.9</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <!-- "skin" is the material that the bonnet gets -->
+        <paint><name>Body colour</name><skin>paint</skin></paint>
+        <carbon><name>Carbon</name><skin>kitCarbon</skin><plus><drive.mass>-7</drive.mass></plus></carbon>
+        <vents><name>Vents</name><part>bonnet_vents</part><plus><drive.air.front>0.05</drive.air.front></plus></vents>
+        <both><name>Carbon, vents</name><part>bonnet_vents</part><skin>kitCarbon</skin><plus><drive.air.front>0.05</drive.air.front><drive.mass>-7</drive.mass></plus></both>
+      </options>
+    </bonnet>
+    <exhaust>
+      <!-- "side" is the key whose sign tells on which side of the car to look -->
+      <name>Exhaust</name><view>160 4 0.6 0.32 -1.5</view><side>exhaust.w</side>
+      <options>
+        <standard><name>Standard</name></standard>
+        <big><name>Big pipe</name><part>exhaust_big</part>
+          <plus><exhaust.s>shapes.pipes.big.out</exhaust.s><drive.mass>-5</drive.mass></plus>
+          <times><sound.engine.bright>1.3</sound.engine.bright><sound.engine.dull>1.25</sound.engine.dull><sound.engine.topLevel>1.14</sound.engine.topLevel><sound.pop.level>1.25</sound.pop.level></times>
+          <bend><drive.engine.torque>0,1 0.4,1.01 1,1.03</drive.engine.torque></bend></big>
+        <twin><name>Twin pipes</name><part>exhaust_twin</part>
+          <plus><exhaust.s>shapes.pipes.twin.out</exhaust.s><drive.mass>-3</drive.mass></plus>
+          <times><sound.engine.bright>1.15</sound.engine.bright><sound.engine.dull>1.1</sound.engine.dull><sound.engine.topLevel>1.06</sound.engine.topLevel></times>
+          <bend><drive.engine.torque>0,1 0.4,1.01 1,1.02</drive.engine.torque></bend></twin>
+      </options>
+    </exhaust>
+    <finish>
+      <name>Parts in</name>
+      <options>
+        <black><name>Black</name><material>kit</material></black>
+        <paint><name>Body colour</name><material>paint</material></paint>
+        <carbon><name>Carbon</name><material>kitCarbon</material></carbon>
+      </options>
+    </finish>
+    <glass>
+      <name>Windows</name><view>62 14 0.85 0.8 -0.1</view>
+      <options>
+        <standard><name>Clear</name></standard>
+        <smoke><name>Smoked</name><color>#07090b</color><alpha>0.62</alpha></smoke>
+        <dark><name>Dark</name><color>#040506</color><alpha>0.86</alpha></dark>
+      </options>
+    </glass>
+
+    <wheels>
+      <name>Wheels</name><view>70 3 0.66 0.3 1.05</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <six><name>Six spoke</name><rim>Rim_six</rim><plus><drive.mass>-6</drive.mass></plus><times><drive.wheelInertia>0.93</drive.wheelInertia></times></six>
+        <mesh><name>Mesh</name><rim>Rim_mesh</rim><plus><drive.mass>-4</drive.mass></plus><times><drive.wheelInertia>0.95</drive.wheelInertia></times></mesh>
+        <star><name>Deep five</name><rim>Rim_star</rim><plus><drive.mass>-3</drive.mass></plus><times><drive.wheelInertia>0.97</drive.wheelInertia></times></star>
+        <blade><name>Twelve spoke</name><rim>Rim_blade</rim><plus><drive.mass>-6</drive.mass></plus><times><drive.wheelInertia>0.93</drive.wheelInertia></times></blade>
+        <fan><name>Turbofan</name><rim>Rim_fan</rim><plus><drive.mass>-2</drive.mass></plus><times><drive.wheelInertia>0.98</drive.wheelInertia></times></fan>
+      </options>
+    </wheels>
+    <rims>
+      <name>Colour</name><view>70 3 0.66 0.3 1.05</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <silver><name>Silver</name><color>#c9ccd0</color><metallic>0.75</metallic><roughness>0.28</roughness></silver>
+        <grey><name>Gunmetal</name><color>#3a3e44</color><metallic>0.7</metallic><roughness>0.32</roughness></grey>
+        <black><name>Black</name><color>#0c0d0f</color><metallic>0.1</metallic><roughness>0.3</roughness></black>
+        <white><name>White</name><color>#e8e7e1</color><metallic>0</metallic><roughness>0.34</roughness></white>
+        <bronze><name>Bronze</name><color>#7a5124</color><metallic>0.7</metallic><roughness>0.34</roughness></bronze>
+        <gold><name>Gold</name><color>#d9a227</color><metallic>0.75</metallic><roughness>0.3</roughness></gold>
+        <red><name>Red</name><color>#a80f18</color><metallic>0.1</metallic><roughness>0.32</roughness></red>
+      </options>
+    </rims>
+    <tyres>
+      <name>Tyres</name><view>70 3 0.66 0.3 1.05</view>
+      <options>
+        <standard><name>Road</name></standard>
+        <sport><name>Sport</name><line>More grip on the road.</line>
+          <times><drive.frontAxle.grip>1.07</drive.frontAxle.grip><drive.rearAxle.grip>1.07</drive.rearAxle.grip><drive.steering.sideways>1.07</drive.steering.sideways><drive.steering.spinLimit>1.07</drive.steering.spinLimit><drive.tyres.offRoad>0.95</drive.tyres.offRoad></times></sport>
+        <slick><name>Semi slick</name><line>Glued to the road, and lost on the grass.</line>
+          <times><drive.frontAxle.grip>1.15</drive.frontAxle.grip><drive.rearAxle.grip>1.15</drive.rearAxle.grip><drive.steering.sideways>1.15</drive.steering.sideways><drive.steering.spinLimit>1.15</drive.steering.spinLimit><drive.tyres.offRoad>0.72</drive.tyres.offRoad></times></slick>
+      </options>
+    </tyres>
+    <springs>
+      <name>Springs</name><view>76 3 0.9 0.5 0</view>
+      <options>
+        <standard><name>Standard</name></standard>
+        <sport><name>Lowered</name><line>A little lower and firmer.</line>
+          <set><drive.drop>tuning.drop.sport</drive.drop></set>
+          <times><drive.frontAxle.spring>1.18</drive.frontAxle.spring><drive.rearAxle.spring>1.18</drive.rearAxle.spring><drive.frontAxle.antiRoll>1.15</drive.frontAxle.antiRoll><drive.rearAxle.antiRoll>1.15</drive.rearAxle.antiRoll><drive.frontAxle.damperIn>1.1</drive.frontAxle.damperIn><drive.rearAxle.damperIn>1.1</drive.rearAxle.damperIn><drive.frontAxle.damperOut>1.1</drive.frontAxle.damperOut><drive.rearAxle.damperOut>1.1</drive.rearAxle.damperOut><drive.frontAxle.bump>0.88</drive.frontAxle.bump><drive.rearAxle.bump>0.88</drive.rearAxle.bump></times></sport>
+        <coilovers><name>Coilovers</name><line>As low and firm as a track car. The body hardly leans.</line>
+          <set><drive.drop>tuning.drop.coilovers</drive.drop></set>
+          <times><drive.frontAxle.spring>1.45</drive.frontAxle.spring><drive.rearAxle.spring>1.45</drive.rearAxle.spring><drive.frontAxle.antiRoll>1.35</drive.frontAxle.antiRoll><drive.rearAxle.antiRoll>1.35</drive.rearAxle.antiRoll><drive.frontAxle.damperIn>1.25</drive.frontAxle.damperIn><drive.rearAxle.damperIn>1.25</drive.rearAxle.damperIn><drive.frontAxle.damperOut>1.25</drive.frontAxle.damperOut><drive.rearAxle.damperOut>1.25</drive.rearAxle.damperOut><drive.frontAxle.bump>0.75</drive.frontAxle.bump><drive.rearAxle.bump>0.75</drive.rearAxle.bump></times></coilovers>
+      </options>
+    </springs>
+
+    <!-- the stages of the engine are in each car's file, under "tuning" -->
+    <engine><name>Engine</name></engine>
+    <gearing>
+      <name>Gears</name>
+      <options>
+        <standard><name>Standard</name></standard>
+        <short><name>Short</name><line>Quicker away, and sooner out of revs.</line><times><drive.gears.final>1.12</drive.gears.final></times></short>
+        <long><name>Long</name><line>Calmer, with room for more speed if the engine is strong enough.</line><times><drive.gears.final>0.9</drive.gears.final></times></long>
+      </options>
+    </gearing>
+    <weight>
+      <name>Weight</name>
+      <options>
+        <standard><name>Standard</name></standard>
+        <light><name>Light</name><line>Light seats, a small battery and no spare wheel.</line><times><drive.mass>0.95</drive.mass><drive.inertia>0.95</drive.inertia></times></light>
+        <bare><name>Stripped</name><line>Everything out that a race car can do without.</line><times><drive.mass>0.89</drive.mass><drive.inertia>0.9</drive.inertia></times></bare>
+      </options>
+    </weight>
+  </places>
+
+  <!-- kits that go on with one tap. Places that a kit doesn't name go back to standard, except those under "keeps" -->
+  <keeps>glass tyres engine gearing weight</keeps>
+  <kits>
+    <standard><name>Standard</name><line>The way it came.</line></standard>
+    <street><name>Street</name><line>Low lip and skirts in body colour, a ducktail and twin pipes.</line>
+      <parts><front>lip</front><sides>skirts</sides><rear>apron</rear><wing>lip</wing><exhaust>twin</exhaust><finish>paint</finish><wheels>mesh</wheels><rims>silver</rims><springs>sport</springs></parts></street>
+    <track><name>Track</name><line>Splitter, diffuser and a big wing in black. Holds on in fast bends.</line>
+      <parts><front>splitter</front><sides>blades</sides><rear>diffuser</rear><wing>gt</wing><bonnet>both</bonnet><exhaust>big</exhaust><finish>black</finish><wheels>six</wheels><rims>bronze</rims><springs>coilovers</springs></parts></track>
+    <wide><name>Wide</name><line>Bolted arches over deep wheels, down on the ground.</line>
+      <parts><front>splitter</front><sides>skirts</sides><rear>diffuser</rear><wing>lip</wing><arches>wide</arches><bonnet>vents</bonnet><exhaust>big</exhaust><finish>paint</finish><wheels>star</wheels><rims>gold</rims><springs>coilovers</springs></parts></wide>
+  </kits>
+  <kitView>34 9 1.05 0.55 0.25</kitView>
+  <!-- names on the garage's screen, and what it says about a car that wears no whole kit, or no part that takes a colour -->
+  <words><kit>Kit</kit><paint>Paint</paint><mixed>Your own mix of parts.</mixed><nothing>For parts that you add. There are none on the car yet.</nothing></words>
+
+  <!-- paints that go on any car, besides its own -->
+  <paints>
+    <orange><name>Orange</name><color>#d9540c</color><metallic>0</metallic><roughness>0.32</roughness></orange>
+    <lime><name>Lime</name><color>#7fb80e</color><metallic>0</metallic><roughness>0.32</roughness></lime>
+    <violet><name>Violet</name><color>#4a1f86</color><metallic>0.45</metallic><roughness>0.36</roughness></violet>
+    <midnight><name>Midnight</name><color>#0a1c4a</color><metallic>0.5</metallic><roughness>0.34</roughness></midnight>
+    <racing><name>Racing green</name><color>#0d3b26</color><metallic>0.2</metallic><roughness>0.34</roughness></racing>
+    <champagne><name>Champagne</name><color>#a98f63</color><metallic>0.6</metallic><roughness>0.36</roughness></champagne>
+    <pink><name>Pink</name><color>#cf3c78</color><metallic>0</metallic><roughness>0.32</roughness></pink>
+    <matt><name>Matt grey</name><color>#4c5055</color><metallic>0.1</metallic><roughness>0.72</roughness><coat>0</coat></matt>
+  </paints>
+
+  <!-- what forced air brings to a car that came without it: the turbo itself, its sound and its gauge on the screen -->
+  <turbos>
+    <small>
+      <drive><bar>0.7</bar><share>0.46</share><from>1900</from><full>3500</full><rise>0.75 0.05</rise><fall>0.13</fall><second>0 450</second><dip>0</dip></drive>
+      <sound><whistle>0.02</whistle><rush>0.07</rush><pitch>3000 7200</pitch>
+        <sigh><level>0.6</level><pitch>4600 1100</pitch><focus>1.1</focus><time>0.34</time><flutters>4</flutters><depth>0.7</depth><snap>0.006</snap></sigh></sound>
+      <gauge><unit>bar</unit><top>1</top><major>0.5</major><minor>0.1</minor><figure>0.5</figure><figureSize>0.32</figureSize><redFrom>0.8</redFrom></gauge>
+    </small>
+    <big>
+      <drive><bar>1.6</bar><share>0.6</share><from>2500</from><full>4300</full><rise>1.2 0.06</rise><fall>0.16</fall><second>0 450</second><dip>0</dip></drive>
+      <sound><whistle>0.028</whistle><rush>0.1</rush><pitch>1700 5200</pitch>
+        <sigh><level>0.85</level><pitch>3600 700</pitch><focus>1</focus><time>0.55</time><flutters>7</flutters><depth>0.85</depth><snap>0.006</snap></sigh></sound>
+      <gauge><unit>bar</unit><top>2</top><major>0.5</major><minor>0.1</minor><figure>1</figure><figureSize>0.32</figureSize><redFrom>1.8</redFrom></gauge>
+    </big>
+    <drag>
+      <drive><bar>2.4</bar><share>0.68</share><from>3000</from><full>5000</full><rise>1.5 0.07</rise><fall>0.18</fall><second>0 450</second><dip>0</dip></drive>
+      <sound><whistle>0.032</whistle><rush>0.13</rush><pitch>1400 4600</pitch>
+        <sigh><level>1</level><pitch>3200 600</pitch><focus>1</focus><time>0.7</time><flutters>9</flutters><depth>0.9</depth><snap>0.006</snap></sigh></sound>
+      <gauge><unit>bar</unit><top>3</top><major>1</major><minor>0.2</minor><figure>1</figure><figureSize>0.32</figureSize><redFrom>2.6</redFrom></gauge>
+    </drag>
+    <!-- driven by a belt: its pressure follows the revs at once, and it whines -->
+    <belt>
+      <drive><bar>0.6</bar><share>0.34</share><from>600</from><full>8000</full><rise>0.06 0.03</rise><fall>0.08</fall><second>0 450</second><dip>0</dip></drive>
+      <sound><whistle>0.034</whistle><rush>0.05</rush><pitch>900 5200</pitch>
+        <sigh><level>0.3</level><pitch>3600 1400</pitch><focus>1.2</focus><time>0.2</time><flutters>1</flutters><depth>0.3</depth><snap>0.006</snap></sigh></sound>
+      <gauge><unit>bar</unit><top>1</top><major>0.5</major><minor>0.1</minor><figure>0.5</figure><figureSize>0.32</figureSize><redFrom>0.8</redFrom></gauge>
+    </belt>
+  </turbos>
+
+  <!-- the figures over the picture: the bend they measure grip in is taken at "bend" km/h, the sprint may take "patience" seconds; milliseconds of each frame spent on them -->
+  <figures>
+    <bend>120</bend><bendMph>75</bendMph><settle>2.2</settle><hold>1.4</hold><patience>25</patience><sprint>100</sprint><sprintMph>60</sprintMph><perFrame>5</perFrame><fastest>140</fastest>
+  </figures>
+
+  <!-- how quickly the camera goes to another place on the car, the highest it goes in degrees, and how it turns in degrees per second when nothing in particular is shown -->
+  <camera><speed>3.4</speed><highest>34</highest><drift>3</drift><fov>36</fov></camera>
+  <!-- the engine runs in the garage while Rev is held, and for so many seconds after -->
+  <rev><after>3.7</after></rev>
+
+  <!--
+    The room. "size" is its width across the car, its length and its height. "from" and "up" say where the lamp's light comes from, in degrees round
+    the car and above the ground. The tubes under the ceiling form a honeycomb: length of a side, cells across and along, width, how far and how
+    strongly they glow, and how bright they shine in the paint.
+  -->
+  <room>
+    <size>10.8 13.2 3.7</size>
+    <lamp><color>#fff1de</color><strength>1.9</strength><from>42</from><up>54</up></lamp>
+    <tubes><side>0.84</side><across>3</across><along>5</along><width>0.06</width><below>0.12</below><color>#fffaf0</color><glow>0.62</glow><glowLevel>0.2</glowLevel><bright>15</bright></tubes>
+    <!-- soft panels of light that only the paint sees: along which wall (1 = the car's left), height from and to, length,
+         over how many metres their edges fade, brightness -->
+    <panels list="yes">
+      <panel><side>1</side><high>1.25 2.35</high><long>8.6</long><soft>0.5</soft><bright>2.4</bright></panel>
+      <panel><side>-1</side><high>1.25 2.35</high><long>8.6</long><soft>0.5</soft><bright>2.4</bright></panel>
+    </panels>
+    <reflected><strength>1</strength><floor>#33353a</floor><walls>#2c2e33</walls><ceiling>#0d0e10</ceiling></reflected>
+    <!-- how much of the floor's own colour shows when looking straight down and flat over it; the rest is its reflection -->
+    <floor><color>#43464b</color><speck>0.05</speck><line>#d9d6cb</line><stripe>#b3141c</stripe><bay>2.7 5.5</bay><lineWide>0.09</lineWide><above>0.94</above><flat>0.5</flat><falloff>0.55</falloff><edge>0.34</edge><pixels>1024</pixels></floor>
+    <walls><upper>#8d8f92</upper><lower>#454a53</lower><stripe>#c9151e</stripe><stripeAt>1.18</stripeAt><stripeWide>0.09</stripeWide><block>0.4 0.2</block><joint>0.1</joint><dimLow>0.3</dimLow><dimHigh>0.62</dimHigh><pixels>1024</pixels></walls>
+    <ceiling>#17181b</ceiling>
+    <door><wide>4.6</wide><high>2.95</high><slat>0.11</slat><color>#6d7075</color></door>
+    <sign><text>GARAGE</text><at>2.35</at><high>0.62</high><color>#ff3a30</color><core>#ffe3dc</core></sign>
+    <!-- the shadow under the car: how dark, and how far past the car it fades -->
+    <under><dark>0.9</dark><past>0.42</past></under>
+    <!-- a wall and what stands along it is hidden once the camera is this close to it, or behind it -->
+    <hideWithin>0.7</hideWithin>
+    <!-- along the car's right wall: the garage's wheels on display, each in a colour from the places above; a bench; a tool chest -->
+    <wheels><high>2.08</high><from>-1.95</from><apart>0.72</apart><scale>1.12</scale><show>six:bronze mesh:silver star:gold blade:grey fan:white</show></wheels>
+    <bench><from>-2.2</from><to>0.75</to><high>0.92</high><deep>0.6</deep><top>#7a5a3a</top><frame>#2a2c30</frame></bench>
+    <chest><at>1.75</at><wide>0.95</wide><deep>0.52</deep><high>1.08</high><drawers>6</drawers><color>#b3141c</color><handle>#c9ccd0</handle></chest>
+    <!-- along its left wall: racks with tyres -->
+    <tyres><from>-2.4</from><apart>0.34</apart><count>9</count><levels>0.42 1.24</levels><radius>0.31</radius><thick>0.1</thick><color>#191a1c</color><rack>#5c5f64</rack></tyres>
+  </room>
+</garage>

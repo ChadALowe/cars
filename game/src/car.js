@@ -8,12 +8,13 @@ class Car {
   // `spec` is everything from the car's XML file.
   constructor(land, spec) {
     const V = this.setup = spec.drive, D = spec.dimensions;
-    this.land = land;
+    this.land = land; this.spec = spec;
     this.mass = V.mass;
     this.inertia = V.inertia;                                 // about left, up and forward axes
     this.base = D.wheelbase * MM;
     this.radius = spec.wheel.tyreRadius * MM;
     this.centre = [0, V.centreHeight, this.base * (V.frontWeight - 0.5)];      // centre of gravity in the model's coordinates
+    this.stands = V.centreHeight - V.drop;                    // and its height above the ground; lowering springs let the body down
     this.pos = [0, 0, 0]; this.vel = [0, 0, 0]; this.spin = [0, 0, 0]; this.turn = [0, 0, 0, 1];
     this.axes = new Float64Array(9);                          // left, up, forward in world directions
     this.wheels = [];
@@ -21,15 +22,15 @@ class Car {
       const S = front ? V.frontAxle : V.rearAxle;
       this.wheels.push({
         front, way, settings: S, driven: front === (V.drivenAxle === 'front'),
-        x: way * (front ? D.trackFront : D.trackRear) * MM / 2, y: this.radius - this.centre[1], z: (front ? 1 : -1) * this.base / 2 - this.centre[2],
+        x: way * (front ? D.trackFront : D.trackRear) * MM / 2, y: this.radius - this.stands, z: (front ? 1 : -1) * this.base / 2 - this.centre[2],
         still: V.mass * GRAVITY * (front ? V.frontWeight : 1 - V.frontWeight) / 2,       // load when parked
-        travel: 0, load: 0, touching: false, speed: 0, angle: 0, steer: 0, slide: 0, kind: ASPHALT,
+        travel: 0, load: 0, touching: false, speed: 0, angle: 0, steer: 0, slide: 0, firm: 1, kind: ASPHALT,
         at: [0, 0, 0], arm: [0, 0, 0], ground: { h: 0, nx: 0, ny: 1, nz: 0, kind: ASPHALT, s: 0, side: 0 },
       });
     }
     this.pulling = this.wheels.filter(w => w.driven);
     this.torque = curve(V.engine.torque);
-    this.engine = { speed: V.engine.idle / RPM, throttle: 0, cut: false, wild: false, boost: 0 };       // wild: on its second camshaft; boost: share of the turbo's full pressure
+    this.engine = { speed: V.engine.idle / RPM, throttle: 0, cut: false, wild: false, boost: 0, passed: 0 };       // wild: on its second camshaft; boost: share of the turbo's full pressure; passed: torque through the clutch
     this.hull = V.hull.map(p => p.map((v, k) => v - this.centre[k]));
     this.hullGround = { ...this.wheels[0].ground };
     this.box = { halfWide: D.width * MM / 2 - V.cornerRound, halfLong: D.length * MM / 2 - V.cornerRound, middle: (D.wheelbase / 2 + D.frontOverhang - D.length / 2) * MM - this.centre[2], round: V.cornerRound };
@@ -40,12 +41,12 @@ class Car {
 
   // Stand the car still at a spot (its own ground point), pointing along a heading.
   place(x, y, z, heading) {
-    this.pos = [x + Math.sin(heading) * this.centre[2], y + this.centre[1], z + Math.cos(heading) * this.centre[2]];
+    this.pos = [x + Math.sin(heading) * this.centre[2], y + this.stands, z + Math.cos(heading) * this.centre[2]];
     this.vel = [0, 0, 0]; this.spin = [0, 0, 0];
     this.turn = [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)];
-    for (const w of this.wheels) { w.speed = 0; w.travel = 0; w.slide = 0; w.steer = 0; }
+    for (const w of this.wheels) { w.speed = 0; w.travel = 0; w.slide = 0; w.steer = 0; w.firm = 1; }
     this.gear = 1; this.shifting = 0; this.sinceShift = 9; this.keen = 0; this.stopped = 0; this.steer = 0; this.speed = 0; this.sideSpeed = 0;
-    this.engine.speed = this.setup.engine.idle / RPM; this.engine.wild = false; this.engine.boost = 0;
+    this.engine.speed = this.setup.engine.idle / RPM; this.engine.wild = false; this.engine.boost = 0; this.engine.passed = 0;
     this.accel = [0, 0, 0]; this.bump = 0; this.pedals = { gas: 0, brake: 0, hand: 0 }; this.sinceHand = 9; this.flipped = 0;
     this.readAxes();
   }
@@ -59,7 +60,7 @@ class Car {
 
   get heading() { return Math.atan2(this.axes[6], this.axes[8]); }
   get rpm() { return this.engine.speed * RPM; }
-  // Where the model's own origin (on the ground, mid-wheelbase) is in the world.
+  // Where the model's own origin (mid-wheelbase, on the ground unless the car is lowered) is in the world.
   origin(out = [0, 0, 0]) {
     const a = this.axes, c = this.centre;
     for (let k = 0; k < 3; k++) out[k] = this.pos[k] - a[k] * c[0] - a[3 + k] * c[1] - a[6 + k] * c[2];
@@ -192,12 +193,15 @@ class Car {
     const input = axle * ratio, engaged = this.gear !== 0 && this.shifting === 0 && !pedal, together = engaged && input * RPM > lockAbove && Math.abs(E.speed - input) * RPM < C.lockWithin;
     let drive = 0, carried = 0;                                // torque at the axle; engine inertia the wheels carry along
     if (together) {
-      E.speed = input;
+      E.speed = input; E.passed = pull;
       drive = pull * ratio * C.efficiency;
       carried = M.inertia * ratio * ratio;
     } else {
-      const bite = engaged ? clamp((rpm - C.biteFrom) / (C.biteFull + C.launchRevs * late - C.biteFrom), input * RPM > lockAbove ? 1 : 0, 1) ** (1 + C.launchCurve * late) * (quick && input * RPM < lockAbove ? late : 1) * C.clutch : 0, slip = E.speed - input;
-      const passed = clamp(slip * C.clutchPerSlip, -bite, bite);
+      const from = C.biteFrom + C.launchHold * late, slip = E.speed - input;
+      const bite = engaged ? clamp((rpm - from) / (C.biteFull + C.launchRevs * late - from), input * RPM > lockAbove ? 1 : 0, 1) ** (1 + C.launchCurve * late) * (quick && input * RPM < lockAbove ? late : 1) * C.clutch : 0;
+      // the more it slips, the more it passes on. How far both sides give way within the step has to count, or it would push one way and then the other
+      const give = dt * (1 / M.inertia + ratio * ratio * C.efficiency / (4 * V.wheelInertia) * (1 / left.firm + 1 / right.firm));
+      const passed = E.passed = clamp(E.passed + (slip * C.clutchPerSlip - E.passed) / (1 + C.clutchPerSlip * give), -bite, bite);
       E.speed = Math.max(0, E.speed + (pull - passed) / M.inertia * dt);
       drive = passed * ratio * C.efficiency;
     }
@@ -215,7 +219,7 @@ class Car {
       const eased = S.brakeByLoad ? Math.min(1, w.load / w.still) : 1;      // the valve that eases the rear brakes when the back gets light
       let brake = this.pedals.brake * (this.aids ? 1 : T.brakeWithoutAids) * S.brake * eased + (w.front ? 0 : this.pedals.hand * V.handbrake);
       if (!w.touching || w.load <= 0) {
-        w.load = 0; w.slide = 0;
+        w.load = 0; w.slide = 0; w.firm = 1;
         w.speed += torque / inertia * dt;
         w.speed = approach(w.speed, 0, brake / inertia * dt);
         w.angle += w.speed * dt;
@@ -232,7 +236,7 @@ class Car {
       const along = w.vx * dx + w.vy * dy + w.vz * dz, across = w.vx * sx + w.vy * sy + w.vz * sz;
 
       const ground = W.ground[g.kind === ASPHALT ? 'asphalt' : g.kind === SHOULDER ? 'shoulder' : 'grass'];
-      const grip = w.load * ground.grip * S.grip * clamp(1 - T.loadFade * (w.load / w.still - 1), T.leastGrip, T.mostGrip);
+      const grip = w.load * ground.grip * (g.kind === ASPHALT ? 1 : T.offRoad) * S.grip * clamp(1 - T.loadFade * (w.load / w.still - 1), T.leastGrip, T.mostGrip);
       const pace = Math.max(Math.abs(along), T.lowSpeed), nx = (w.speed * R - along) / pace / T.peakSlip, ny = -across / pace / Math.tan(rad(S.peakAngle));
       const amount = Math.hypot(nx, ny), rise = 2 * amount / (1 + amount * amount);
       const per = amount < 1e-4 ? grip * 2 : grip * (amount < 1 ? rise : T.slide + (1 - T.slide) * rise) / amount;
@@ -250,7 +254,7 @@ class Car {
         torque = clamp(torque, -most, most);
       }
       // solve the wheel's speed together with the tyre's grip on it, which stays stable however stiff the tyre is
-      const stiff = per * R / (pace * T.peakSlip), firm = 1 + dt * R * stiff / inertia;
+      const stiff = per * R / (pace * T.peakSlip), firm = w.firm = 1 + dt * R * stiff / inertia;
       let speed = (w.speed + dt / inertia * (torque + stiff * along)) / firm;
       speed = approach(speed, 0, dt * brake / (inertia * firm));
       let pullForce = clamp(stiff * (speed - along / R), -grip, grip);
@@ -268,6 +272,10 @@ class Car {
     // air
     const v = Math.hypot(vel[0], vel[1], vel[2]), air = -0.5 * W.airDensity * V.dragArea * v;
     Fx += air * vel[0]; Fy += air * vel[1]; Fz += air * vel[2];
+    for (const [area, z] of [[V.air.front, this.base / 2 - this.centre[2]], [V.air.rear, -this.base / 2 - this.centre[2]]]) if (area) {
+      const down = -0.5 * W.airDensity * area * this.speed * this.speed;
+      push(ux * down, uy * down, uz * down, fx * z, fy * z, fz * z);
+    }
 
     // the body itself touching the ground, in a ditch or on its roof
     this.scrape = 0;

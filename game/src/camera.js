@@ -1,4 +1,4 @@
-// Views of the car: behind it, over the bonnet, from the driver's seat, and a slow turn around it on the start screen.
+// Views of the car: behind it, over the bonnet, from the driver's seat, a slow turn around it on the start screen, and close to its parts in the garage.
 const VIEWS = ['chase', 'bonnet', 'cockpit'];
 
 class CarCamera {
@@ -15,6 +15,16 @@ class CarCamera {
     this.views = spec.views;
     this.seat = [eye.w * MM, (eye.h - lowered) * MM, (wheelbase / 2 - eye.s) * MM];
   }
+  // In the garage: go to `view`, given as degrees round the car from its nose, degrees up, share of the distance that shows the whole car, and height and
+  // way forward of what it looks at. `drift` lets it wander on slowly from there. leave() goes back to turning around the car.
+  show(view, { atOnce = false, drift = false } = {}) {
+    const [yaw, pitch, far, up, along] = view, now = this.pose;
+    this.goal = { yaw: rad(yaw), pitch: rad(pitch), far, up, along };
+    if (!now || atOnce) this.pose = { ...this.goal };
+    else { now.yaw += this.look.yaw; now.pitch += this.look.pitch; this.goal.yaw = now.yaw + wrapAngle(this.goal.yaw - now.yaw); }      // the short way round, from wherever the player had turned it
+    this.look.yaw = this.look.pitch = 0; this.drift = drift;
+  }
+  leave() { this.goal = this.pose = null; }
   next() { this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]; this.look.yaw = this.look.pitch = 0; return this.view; }
   snap() { this.fresh = true; }
   jolt(amount) { this.shake = Math.min(GAME.camera.shakeMost, this.shake + amount); }
@@ -32,7 +42,18 @@ class CarCamera {
     if (driving && !look.held && look.idle > C.lookHold) { look.yaw = ease(wrapAngle(look.yaw), 0, C.lookReturn, dt); look.pitch = ease(look.pitch, 0, C.lookReturn, dt); }
     let fov;
     const origin = car.origin(this.spot || (this.spot = [0, 0, 0]));
-    if (!driving) {
+    if (!driving && this.goal) {
+      const O = C.orbit, G = GARAGE.camera, P = this.pose, head = car.heading;
+      if (this.drift && !look.held && look.idle > C.lookHold) this.goal.yaw += rad(G.drift) * dt;
+      for (const key of Object.keys(P)) P[key] = ease(P[key], this.goal[key], G.speed, dt);
+      const a = P.yaw + look.yaw + head, up = clamp(P.pitch + look.pitch, O.lowest, rad(G.highest)), far = this.views.orbitDistance * (aspect < 1 ? O.portrait : 1) * P.far;
+      this.aim.set(origin[0] + Math.sin(head) * P.along, P.up, origin[2] + Math.cos(head) * P.along);
+      this.eye.set(Math.sin(a) * Math.cos(up) * far, Math.sin(up) * far, Math.cos(a) * Math.cos(up) * far).add(this.aim);
+      this.eye.y = Math.max(this.eye.y, O.clear);
+      cam.position.copy(this.eye); cam.lookAt(this.aim);
+      fov = G.fov;
+      this.fresh = true;
+    } else if (!driving) {
       const O = C.orbit;
       if (!look.held) this.orbit += O.speed * dt;
       const a = this.orbit + look.yaw + car.heading, up = clamp(O.pitch + look.pitch, O.lowest, O.highest), far = this.views.orbitDistance * (aspect < 1 ? O.portrait : 1);
