@@ -53,10 +53,10 @@ class CarCamera {
     } else {
       // fixed to the car; the driver's head leans a little against the forces
       const V = C[this.view], H = this.head, base = this.view === 'cockpit' ? [CAR.interior.eye.w * MM, CAR.interior.eye.h * MM, (CAR.dimensions.wheelbase / 2 - CAR.interior.eye.s) * MM] : V.at;
-      for (let k = 0; k < 3; k++) H[k] = ease(H[k], clamp(car.accel[k] - (k === 1 ? 0 : 0), -9, 9) * V.lean[k], 9, dt);
+      for (let k = 0; k < 3; k++) H[k] = ease(H[k], clamp(car.accel[k], -9, 9) * V.lean[k], 9, dt);
       const p = [base[0] - H[0], base[1] - H[1], base[2] - H[2]], x = car.axes;
       cam.position.set(...[0, 1, 2].map(k => origin[k] + x[k] * p[0] + x[3 + k] * p[1] + x[6 + k] * p[2]));
-      this.angles.set(V.down + look.pitch, Math.PI - look.yaw + car.steer * V.intoBend, 0);
+      this.angles.set(V.down + look.pitch, Math.PI + look.yaw + car.steer * V.intoBend, 0);
       cam.quaternion.fromArray(car.turn).multiply(this.sway.setFromEuler(this.angles));
       fov = V.fov + V.speedFov * smoothstep(20, 190, kmh);
       this.fresh = true;
@@ -65,10 +65,11 @@ class CarCamera {
     const rough = this.shake + (driving ? car.wheels.reduce((sum, w) => sum + (w.touching && w.kind === GRASS ? 1 : 0), 0) / 4 * clamp(kmh / 80, 0, 1) * C.grassShake : 0);
     if (rough > 0.0005) { const t = clock.value; cam.position.x += Math.sin(t * 61) * rough * 0.05; cam.position.y += Math.sin(t * 73 + 1) * rough * 0.06; cam.rotateZ(Math.sin(t * 47 + 2) * rough * 0.01); }
 
-    // tall screens get a taller view instead of a sliver, and the picture moves clear of the controls
-    const widest = 2 * Math.atan(Math.tan(rad(fov) / 2) * C.squareAspect), tall = 2 * Math.atan(Math.tan(widest / 2) / aspect) * 180 / Math.PI;
-    cam.fov = Math.max(fov, Math.min(tall, C.tallest)); cam.aspect = aspect;
-    cam.near = driving && this.view === 'cockpit' ? C.nearInside : C.near; cam.far = C.far;
+    // tall screens get a taller view instead of a sliver, very wide ones a flatter one, and the picture moves clear of the controls
+    const degrees = tan => 2 * Math.atan(tan) * 180 / Math.PI, half = Math.tan(rad(fov) / 2);
+    cam.fov = Math.max(Math.min(fov, degrees(Math.tan(rad(C.widest) / 2) / aspect)), Math.min(degrees(half * C.squareAspect / aspect), C.tallest));
+    cam.aspect = aspect;
+    cam.near = C[driving ? this.view : 'orbit'].near; cam.far = C.far;
     cam.updateProjectionMatrix();
     cam.projectionMatrix.elements[8] = -this.shift[0];
     cam.projectionMatrix.elements[9] = -this.shift[1];

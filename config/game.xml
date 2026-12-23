@@ -285,16 +285,17 @@
     <dropSpeed>1.6</dropSpeed>
     <accelSmooth>14</accelSmooth>
 
-    <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip -->
+    <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip.
+         brakeByLoad 1 = the brake eases off as the wheel gets lighter, like the valve on the car's rear axle -->
     <frontAxle>
       <spring>25500</spring><damperIn>1900</damperIn><damperOut>2900</damperOut><antiRoll>6000</antiRoll>
       <droop>0.095</droop><bump>0.07</bump><bumpStop>140000</bumpStop>
-      <brake>1250</brake><peakAngle>8.4</peakAngle><grip>0.98</grip>
+      <brake>1250</brake><brakeByLoad>0</brakeByLoad><peakAngle>8.4</peakAngle><grip>0.98</grip>
     </frontAxle>
     <rearAxle>
       <spring>19500</spring><damperIn>1500</damperIn><damperOut>2300</damperOut><antiRoll>13500</antiRoll>
       <droop>0.085</droop><bump>0.08</bump><bumpStop>120000</bumpStop>
-      <brake>520</brake><peakAngle>7.2</peakAngle><grip>1.03</grip>
+      <brake>545</brake><brakeByLoad>1</brakeByLoad><peakAngle>7.2</peakAngle><grip>1.03</grip>
     </rearAxle>
 
     <tyres>
@@ -307,15 +308,19 @@
       <squealAt>4</squealAt>
       <!-- aids: share of the available grip that brakes and engine may use -->
       <brakeAid>0.97</brakeAid>
+      <!-- a pedal on a screen is all or nothing, so without aids it stops just short of locking the wheels on a straight -->
+      <brakeWithoutAids>0.82</brakeWithoutAids>
       <pullAid>1.12</pullAid>
+      <!-- once a wheel slips this many times more than is best for grip, the engine may use only this share -->
+      <spinFrom>1.6</spinFrom><spinTo>3.2</spinTo><pullAidSpinning>0.86</pullAidSpinning>
       <pullAidBelow>40</pullAidBelow>
     </tyres>
 
-    <!-- drag is a share of the weight on the wheel -->
+    <!-- drag is a share of the weight on the wheel; dragPerSpeed adds to it for each m/s -->
     <ground>
-      <asphalt><grip>1</grip><drag>0.013</drag></asphalt>
-      <shoulder><grip>0.8</grip><drag>0.03</drag></shoulder>
-      <grass><grip>0.6</grip><drag>0.19</drag></grass>
+      <asphalt><grip>1</grip><drag>0.013</drag><dragPerSpeed>0</dragPerSpeed></asphalt>
+      <shoulder><grip>0.8</grip><drag>0.02</drag><dragPerSpeed>0.0005</dragPerSpeed></shoulder>
+      <grass><grip>0.62</grip><drag>0.05</drag><dragPerSpeed>0.0052</dragPerSpeed></grass>
     </ground>
 
     <air><density>1.2</density><dragArea>0.643</dragArea></air>
@@ -365,6 +370,8 @@
     </gears>
 
     <steering>
+      <!-- turns of the wheel in the cabin for each turn of the front wheels -->
+      <wheelTurns>9</wheelTurns>
       <lock>32</lock>
       <!-- cornering, in g, that full steering asks for at speed, plus some spare degrees -->
       <sideways>0.92</sideways>
@@ -496,9 +503,177 @@
   <bale>
     <color>#d8b45e</color><radius>0.72</radius><wide>1.25</wide>
     <!-- x, z, turn -->
-    <places>-170,349,10 -170,352,8 -68,346,80 -66,349.5,75 -250,352,30 -262,340,70 -281,356,12 -300,338,44 -238,332,85 12,362,20 28,350,60 46,366,5 60,344,38 246,-60,30 246,-64,20 -96,-120,70 -92,-98,85 -372,-440,40 -362,-452,55 416,-528,10 424,-522,35 398,-532,-10 180,366,20 196,372,65</places>
+    <places>-170,349,10 -170,352,8 -68,346,80 -66,349.5,75 -250,352,30 -262,340,70 -281,356,12 -300,338,44 -238,332,85 12,362,20 28,350,60 46,366,5 60,344,38 246,-60,30 246,-64,20 -96,-120,70 -92,-98,85 -372,-440,40 -362,-452,55 416,-528,10 424,-522,35 398,-532,-10 178,384,20 193,381,65</places>
   </bale>
 
   <!-- fixed obstacles -->
   <solids><cell>16</cell><reach>3.2</reach><wall>0.2</wall><trunk>0.95</trunk><bounce>0.18</bounce><rub>0.32</rub><railRub>0.12</railRub></solids>
+
+  <!-- paint on the start screen. The names are Volkswagen's from that time; the screen colours are matched by eye -->
+  <paints>
+    <tornado><name>Tornado Red</name><color>#b3121b</color><metallic>0</metallic><roughness>0.34</roughness></tornado>
+    <alpine><name>Alpine White</name><color>#dedfda</color><metallic>0</metallic><roughness>0.34</roughness></alpine>
+    <helios><name>Helios Blue</name><color>#1c3f86</color><metallic>0.45</metallic><roughness>0.38</roughness></helios>
+    <black><name>Black</name><color>#0a0a0c</color><metallic>0</metallic><roughness>0.3</roughness></black>
+  </paints>
+
+  <!-- what the player can change, and how the game starts out -->
+  <choices>
+    <paint>tornado</paint>
+    <units>kmh</units>
+    <gears>automatic</gears>
+    <steering>wheel</steering>
+    <aids>on</aids>
+    <sound>on</sound>
+    <lights>off</lights>
+  </choices>
+
+  <lamps>
+    <tail>#ff1a0c</tail><reverse>#fff1d6</reverse><head>#fff0cf</head>
+    <brakePower>1.15</brakePower><tailPower>0.35</tailPower><reversePower>1.6</reversePower><headPower>5</headPower><bowlPower>0.45</bowlPower>
+    <switchSpeed>14</switchSpeed>
+  </lamps>
+
+  <!-- the view from the driver's seat -->
+  <cabin>
+    <glassInside>0.05</glassInside>
+    <dialPixels>256</dialPixels>
+    <!-- the small display between the dials: width and height in mm, how far below the middle of the dials, and its colours -->
+    <display><wide>58</wide><high>25</high><drop>6</drop><back>#8e9a86</back><ink>#16190f</ink></display>
+    <!-- panels whose backs can be seen from inside, and the colour of those backs -->
+    <undersideOf>paint plastic</undersideOf>
+    <underside>#070708</underside>
+    <!-- the baked contact shading is made for looking in from outside, so these get more light when sitting inside -->
+    <brighten>cabin seat seatCheck headliner rubber gauge</brighten>
+    <lightInside>2.6</lightInside>
+  </cabin>
+
+  <dials>
+    <!-- needle angle at zero and at the top of the scale, clockwise from straight up -->
+    <sweep>-128 128</sweep>
+    <face>#070708</face><faceMiddle>#18191c</faceMiddle><rim>#4a4c51</rim><figures>#f3f2ed</figures><unitColor>#c3c5c8</unitColor>
+    <needle>#ff4a1f</needle><hub>#1b1c1f</hub><red>#d3121c</red>
+    <!-- device pixels per screen pixel, at most -->
+    <sharpest>2.5</sharpest>
+    <!-- sizes and places as shares of the dial's radius: the label in the cabin; the number and the word under it on the screen -->
+    <labelSize>0.2</labelSize><labelAt>0.52</labelAt><numberSize>0.42</numberSize><numberAt>0.45</numberAt><underAt>0.78</underAt>
+    <kmh><unit>km/h</unit><under>km/h</under><top>220</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.225</figureSize><redFrom>999</redFrom></kmh>
+    <mph><unit>mph</unit><under>mph</under><top>140</top><major>20</major><minor>10</minor><figure>20</figure><figureSize>0.215</figureSize><redFrom>999</redFrom></mph>
+    <revs><unit>x1000</unit><under>gear</under><top>8</top><major>1</major><minor>0.5</minor><figure>1</figure><figureSize>0.26</figureSize><redFrom>6.5</redFrom></revs>
+  </dials>
+
+  <!-- black marks from sliding tyres: "from" and "full" are how much slide starts them and makes them darkest -->
+  <skids>
+    <count>1600</count>
+    <rubber>#0d0d0e</rubber><soil>#43331f</soil>
+    <from>0.12</from><full>1.2</full><onGrass>0.6</onGrass>
+    <every>0.35</every><width>0.165</width><lift>0.014</lift><dark>0.6</dark>
+  </skids>
+
+  <!-- tyre smoke and dust: sizes in metres, rates in puffs a second for each wheel -->
+  <puffs>
+    <count>220</count>
+    <smoke>#c9cbcd</smoke><dust>#a89468</dust>
+    <smokeFrom>0.35</smokeFrom><smokeRate>26</smokeRate><smokeSize>0.5</smokeSize><smokeGrow>1.7</smokeGrow><smokeStrength>0.42</smokeStrength><smokeSpan>1.5</smokeSpan>
+    <dustFull>18</dustFull><dustRolling>0.4</dustRolling><dustRate>20</dustRate><dustSize>0.55</dustSize><dustGrow>1.9</dustGrow><dustStrength>0.36</dustStrength><dustSpan>1.2</dustSpan>
+  </puffs>
+
+  <!-- distances in metres, angles in radians unless they are fields of view (degrees) -->
+  <camera>
+    <far>9000</far>
+    <!-- tall screens show at least as much to the sides as a picture with this width-to-height would, up to the tallest view -->
+    <squareAspect>0.86</squareAspect><tallest>84</tallest>
+    <!-- very wide screens show no more than this from side to side -->
+    <widest>92</widest>
+    <orbit><near>0.3</near><from>38</from><speed>0.11</speed><pitch>0.17</pitch><distance>6.4</distance><portrait>1.12</portrait><aim>0.62</aim><fov>38</fov></orbit>
+    <chase>
+      <near>0.3</near><distance>5.3</distance><portrait>1.14</portrait><pitch>0.2</pitch><aim>0.98</aim><ahead>0.5</ahead>
+      <fov>48</fov><speedFov>12</speedFov><speedDistance>0.0035</speedDistance>
+      <!-- how quickly the view swings round behind the car, follows hills and gives way to acceleration -->
+      <swing>5.2</swing><rise>9</rise><lag>3.2</lag><stretch>0.06</stretch>
+      <!-- 1 = look where the car is sliding to, 0 = look where it points -->
+      <followPath>0.55</followPath>
+    </chase>
+    <bonnet><near>0.09</near><at>0 1.12 0.95</at><fov>56</fov><speedFov>9</speedFov><down>-0.03</down><intoBend>0.1</intoBend><lean>0.001 0.002 0.002</lean></bonnet>
+    <cockpit><near>0.13</near><fov>60</fov><speedFov>5</speedFov><down>-0.07</down><intoBend>0.3</intoBend><lean>0.005 0.003 0.006</lean></cockpit>
+    <!-- dragging the scene: radians per pixel, furthest up and down, seconds before the view swings back, and how fast -->
+    <lookSpeed>0.0062</lookSpeed><lookUp>0.32</lookUp><lookDown>0.9</lookDown><lookHold>1.1</lookHold><lookReturn>4</lookReturn>
+    <shakeMost>1.4</shakeMost><shakeFade>5</shakeFade><grassShake>0.7</grassShake>
+    <!-- how far the picture moves aside for the buttons: right, up, as a share of half the screen -->
+    <shift>
+      <startTall>0 0.06</startTall><startWide>0.36 0</startWide>
+      <driveTall>0 0.3</driveTall><driveWide>0 0.24</driveWide><driveKeys>0 0.02</driveKeys>
+    </shift>
+  </camera>
+
+  <controls>
+    <!-- pixels a thumb slides for full lock on a 390-pixel-wide phone, and a curve that makes the middle gentler -->
+    <thumbRange>66</thumbRange><thumbCurve>1.5</thumbCurve><thumbFollow>24</thumbFollow>
+    <!-- arrow buttons and keys: share of full lock per second, turning and returning -->
+    <buttonTurn>3</buttonTurn><buttonReturn>5.5</buttonReturn>
+    <!-- seconds from nothing to a fully pressed pedal, and to let go -->
+    <gasTime>0.18</gasTime><brakeTime>0.2</brakeTime><liftTime>0.1</liftTime>
+    <pedalSlack>14</pedalSlack>
+    <!-- degrees the wheel on the screen turns at full lock -->
+    <wheelTurn>105</wheelTurn>
+    <!-- a tap on the middle of the wheel: share of its width, longest tap and length of the horn in seconds -->
+    <hornSize>0.2</hornSize><hornTap>0.3</hornTap><hornTime>0.45</hornTime>
+  </controls>
+
+  <laps>
+    <checkpoints>8</checkpoints>
+    <!-- further than this from the middle of the road doesn't count, in metres -->
+    <widest>14</widest>
+    <!-- driving backwards along the road faster than this, for this long, shows "Wrong way" -->
+    <wrongSpeed>3</wrongSpeed><wrongAfter>2.5</wrongAfter>
+  </laps>
+
+  <rescue>
+    <!-- seconds on its roof or side before the car is put back, and how close to the edge of the land it may go -->
+    <flippedFor>1.8</flippedFor>
+    <edge>16</edge>
+  </rescue>
+
+  <!-- seconds that messages stay up -->
+  <messages><short>2.6</short><lap>5</lap><help>9</help></messages>
+
+  <!-- the picture gets coarser when a device can't keep up. Times are seconds for one frame -->
+  <screen>
+    <sharpest>2</sharpest><coarsest>0.5</coarsest>
+    <slowFrame>0.0215</slowFrame><fastFrame>0.0178</fastFrame>
+    <measure>40</measure><stepDown>0.84</stepDown><stepUp>1.1</stepUp><settle>8</settle>
+    <!-- a coarser picture has to save at least this share of the time, or something else is the limit and it goes back -->
+    <gain>0.06</gain>
+    <longestFrame>0.1</longestFrame>
+  </screen>
+
+  <sound>
+    <seed>77</seed>
+    <volume>0.8</volume>
+    <pressFrom>-14</pressFrom><pressRatio>5</pressRatio>
+    <engine>
+      <!-- one loop is made for each of these engine speeds -->
+      <loops>850 1500 2400 3500 4800 6400</loops>
+      <cycles>8</cycles>
+      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough>
+      <!-- pitches the exhaust rings at: Hz, seconds it rings, level. Phone speakers play little below 300 Hz, so the middle is strong -->
+      <rings>62,0.022,0.3 118,0.016,0.5 205,0.012,0.85 345,0.009,1 590,0.006,0.85 980,0.004,0.6 1750,0.0022,0.36 2900,0.0014,0.16</rings>
+      <rasp>1.3</rasp>
+      <puff>0.004</puff><puffLevel>0.16</puffLevel>
+      <loudness>0.2</loudness>
+      <idleLevel>0.55</idleLevel><topLevel>1</topLevel><coasting>0.42</coasting>
+      <!-- muffler: cut-off in Hz off and on the throttle, plus some for each rpm -->
+      <dull>750</dull><bright>2300</bright><brighterPerRpm>0.34</brighterPerRpm>
+      <insideLevel>0.85</insideLevel><insideTone>0.55</insideTone>
+    </engine>
+    <intake><pitch>520</pitch><focus>0.9</focus><level>0.05</level></intake>
+    <squeal><low>860</low><high>1310</high><focus>7</focus><from>0.1</from><over>0.9</over><level>1.3</level><highLevel>0.6</highLevel></squeal>
+    <road><pitch>420</pitch><level>0.2</level></road>
+    <grass><pitch>300</pitch><level>0.5</level></grass>
+    <wind><pitch>620</pitch><level>0.17</level></wind>
+    <scrape><pitch>1900</pitch><level>0.3</level></scrape>
+    <horn><pitches>415 520</pitches><tone>1700</tone><level>0.13</level></horn>
+    <!-- hits: "from" and "full" are speeds in m/s that can just be heard and are loudest -->
+    <knock><pitch>105</pitch><dull>420</dull><sharp>3200</sharp><level>0.72</level><from>0.7</from><full>11</full><gap>0.09</gap></knock>
+  </sound>
 </game>

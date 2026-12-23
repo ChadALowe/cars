@@ -191,7 +191,8 @@ class Car {
         const other = wheels[w.way > 0 ? 1 : 0];
         torque = drive / 2 - clamp((w.speed - other.speed) * C.diffLock, -C.diffMax, C.diffMax);
       }
-      let brake = this.pedals.brake * S.brake + (w.front ? 0 : this.pedals.hand * V.handbrake);
+      const eased = S.brakeByLoad ? Math.min(1, w.load / w.still) : 1;      // the valve that eases the rear brakes when the back gets light
+      let brake = this.pedals.brake * (this.aids ? 1 : T.brakeWithoutAids) * S.brake * eased + (w.front ? 0 : this.pedals.hand * V.handbrake);
       if (!w.touching || w.load <= 0) {
         w.load = 0; w.slide = 0;
         w.speed += torque / inertia * dt;
@@ -218,7 +219,10 @@ class Car {
       if (this.aids) {                                         // keep braking and pulling inside what the tyre has left
         const left = grip * Math.sqrt(Math.max(0.04, 1 - Math.min(1, side * side / (grip * grip)))) * R;
         if (this.pedals.hand < 0.1 || w.front) brake = Math.min(brake, left * T.brakeAid);
-        if (w.front && Math.abs(along) < T.pullAidBelow) torque = clamp(torque, -left * T.pullAid, left * T.pullAid);
+        if (w.front && Math.abs(along) < T.pullAidBelow) {       // a little wheelspin is fine, a lot of it is caught
+          const most = left * lerp(T.pullAid, T.pullAidSpinning, smoothstep(T.spinFrom, T.spinTo, Math.abs(nx)));
+          torque = clamp(torque, -most, most);
+        }
       }
       // solve the wheel's speed together with the tyre's grip on it, which stays stable however stiff the tyre is
       const stiff = per * R / (pace * T.peakSlip), firm = 1 + dt * R * stiff / inertia;
@@ -231,7 +235,7 @@ class Car {
       if (total > grip) { pullForce *= grip / total; side *= grip / total; }
       w.slide = amount > 1 ? Math.min(amount - 1, 3) * Math.min(1, Math.hypot(speed * R - along, across) / T.squealAt) : 0;
       slowest = Math.max(slowest, w.slide);
-      const drag = ground.drag * w.load * clamp(along / T.lowSpeed, -1, 1);
+      const drag = (ground.drag + ground.dragPerSpeed * Math.abs(along)) * w.load * clamp(along / T.lowSpeed, -1, 1);
       const p = pullForce - drag;
       push(g.nx * w.load + dx * p + sx * side, g.ny * w.load + dy * p + sy * side, g.nz * w.load + dz * p + sz * side, w.arm[0], w.arm[1], w.arm[2]);
     }

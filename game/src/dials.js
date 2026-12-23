@@ -12,7 +12,7 @@ function dialAngle(spec, value) {
   return rad(lerp(from, to, clamp(value / spec.top, 0, 1.02)));
 }
 
-function drawDial(g, x, y, r, spec) {
+function drawDial(g, x, y, r, spec, label, labelAt) {
   const D = GAME.dials, at = (value, reach) => { const a = dialAngle(spec, value); return [x + Math.sin(a) * reach * r, y - Math.cos(a) * reach * r]; };
   g.save();
   const face = g.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r);
@@ -31,10 +31,10 @@ function drawDial(g, x, y, r, spec) {
   }
   g.fillStyle = D.figures; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `600 ${r * spec.figureSize}px ${DIAL_FONT}`;
-  for (let v = 0; v <= spec.top + 1e-6; v += spec.figure) { const p = at(v, 0.565); g.fillText(String(v), p[0], p[1] + r * 0.015); }
-  g.font = `500 ${r * 0.15}px ${DIAL_FONT}`;
+  for (let v = 0; v <= spec.top + 1e-6; v += spec.figure) { const p = at(v, 0.555); g.fillText(String(v), p[0], p[1] + r * 0.015); }
+  g.font = `600 ${r * D.labelSize}px ${DIAL_FONT}`;
   g.fillStyle = D.unitColor;
-  g.fillText(spec.unit, x, y - r * 0.27);
+  g.fillText(label, x, y + r * labelAt);
   g.restore();
 }
 
@@ -56,10 +56,10 @@ class ScreenDials {
     if (!box.width) return;
     const width = Math.round(box.width * sharp), height = Math.round(box.height * sharp);
     this.canvas.width = width; this.canvas.height = height;
-    const r = this.r = Math.min(height / 2, width / 4.12) - 1;
+    const D = GAME.dials, r = this.r = Math.min(height / 2, width / 4.12) - 1;
     this.spots = { speed: [width / 2 - r * 1.03, height / 2], revs: [width / 2 + r * 1.03, height / 2] };
     const [face, g] = makeCanvas(width, height);
-    for (const name of ['speed', 'revs']) drawDial(g, ...this.spots[name], r, dialSpec(name, units));
+    for (const name of ['speed', 'revs']) { const spec = dialSpec(name, units); drawDial(g, ...this.spots[name], r, spec, spec.under, D.underAt); }
     this.face = face;
   }
   draw(speed, rpm, gear) {
@@ -73,8 +73,8 @@ class ScreenDials {
     drawNeedle(g, ...spots.speed, r, dialAngle(dialSpec('speed', this.units), speed));
     drawNeedle(g, ...spots.revs, r, dialAngle(dialSpec('revs', this.units), rpm / 1000));
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = D.figures;
-    g.font = `700 ${r * 0.42}px ${DIAL_FONT}`;
-    g.fillText(String(Math.round(speed)), spots.speed[0], spots.speed[1] + r * 0.56);
-    g.fillText(gear, spots.revs[0], spots.revs[1] + r * 0.56);
+    g.font = `700 ${r * D.numberSize}px ${DIAL_FONT}`;
+    g.fillText(String(Math.round(speed)), spots.speed[0], spots.speed[1] + r * D.numberAt);
+    g.fillText(gear, spots.revs[0], spots.revs[1] + r * D.numberAt);
   }
 }

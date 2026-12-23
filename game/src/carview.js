@@ -65,6 +65,12 @@ class CarView {
       group.add(dial);
       out[name] = { face, hand };
     }
+    const D = GAME.cabin.display, [canvas, g] = makeCanvas(256, Math.round(256 * D.high / D.wide)), texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(D.wide * MM, D.high * MM), new THREE.MeshBasicMaterial({ map: texture }));
+    screen.position.set(b.w * MM, y - D.drop * MM, z); screen.rotation.y = Math.PI;
+    group.add(screen);
+    out.display = { g, texture, shown: '' };
     group.visible = false;
     this.group.add(group);
     out.group = group;
@@ -75,7 +81,8 @@ class CarView {
   setFaces(units) {
     for (const name of ['speed', 'revs']) {
       const { face } = this.dials[name], [canvas, g] = makeCanvas(GAME.cabin.dialPixels, GAME.cabin.dialPixels);
-      drawDial(g, canvas.width / 2, canvas.height / 2, canvas.width / 2, dialSpec(name, units));
+      const spec = dialSpec(name, units), half = canvas.width / 2;
+      drawDial(g, half, half, half, spec, spec.unit, GAME.dials.labelAt);
       face.material.map?.dispose();
       face.material.map = new THREE.CanvasTexture(canvas);
       face.material.map.colorSpace = THREE.SRGBColorSpace;
@@ -84,7 +91,7 @@ class CarView {
     }
   }
 
-  setPaint(hex) { this.materials.paint.color.set(hex); }
+  setPaint({ color, metallic, roughness }) { const M = this.materials.paint; M.color.set(color); M.metalness = metallic; M.roughness = roughness; }
 
   setInside(inside) {
     const C = GAME.cabin, M = this.materials;
@@ -121,7 +128,17 @@ class CarView {
     this.sun.updateMatrixWorld(); this.sun.target.updateMatrixWorld();
   }
 
-  showDials(speed, rpm, units) {
+  showDials(speed, rpm, gear, units) {
+    const D = this.dials.display, text = `${Math.round(speed)}|${gear}`;
+    if (text !== D.shown) {
+      const { g, texture } = D, { width, height } = g.canvas, colors = GAME.cabin.display;
+      D.shown = text;
+      g.fillStyle = colors.back; g.fillRect(0, 0, width, height);
+      g.fillStyle = colors.ink; g.textBaseline = 'middle'; g.font = `700 ${height * 0.82}px ${DIAL_FONT}`;
+      g.textAlign = 'right'; g.fillText(String(Math.round(speed)), width * 0.62, height * 0.55);
+      g.textAlign = 'center'; g.fillText(gear, width * 0.83, height * 0.55);
+      texture.needsUpdate = true;
+    }
     this.dials.speed.hand.rotation.z = -dialAngle(dialSpec('speed', units), speed);
     this.dials.revs.hand.rotation.z = -dialAngle(dialSpec('revs', units), rpm / 1000);
   }

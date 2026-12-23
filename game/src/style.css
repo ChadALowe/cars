@@ -1,0 +1,160 @@
+/* Black grille, red frame, white figures: the colours of the car's own face. */
+:root {
+  --black: #0c0d0f; --glass: rgba(12, 13, 15, .74); --white: #f4f3ee; --soft: #c2c4c8; --red: #c9151e; --frame: #d3121c; --line: rgba(244, 243, 238, .3);
+  --face: "DIN Alternate", Bahnschrift, "Barlow Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", Arial, sans-serif;
+  --left: max(14px, env(safe-area-inset-left)); --right: max(14px, env(safe-area-inset-right));
+  --above: max(12px, env(safe-area-inset-top)); --below: max(16px, env(safe-area-inset-bottom));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--black); color: var(--white); font: 400 16px/1.4 var(--face); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+#game { --wheel: clamp(132px, 43vw, 184px); --pedal: clamp(62px, 19vw, 82px); --dials: clamp(156px, 49vw, 208px); position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+h1 { font-size: clamp(40px, 11vmin, 68px); line-height: 1; font-weight: 700; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+
+.main, .plain { min-height: 52px; padding: 0 22px; font-size: 18px; font-weight: 700; }
+.main { background: var(--red); flex: 1 1 auto; }
+.main:hover { background: #dd1a24; }
+.main:active { background: #a81018; }
+.plain { box-shadow: inset 0 0 0 1.5px var(--line); }
+.plain:hover { box-shadow: inset 0 0 0 1.5px var(--white); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.grille { position: relative; background: var(--black); border-radius: 8px; padding: 22px; }
+.grille::before { content: ""; position: absolute; inset: 6px; border: 2px solid var(--frame); border-radius: 4px; pointer-events: none; }
+.grille > * { position: relative; }
+
+/* loading */
+#loading { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 24px max(24px, 12vw); background: var(--black); }
+#loading p { min-height: 1.4em; color: var(--soft); max-width: 40ch; }
+#loading .track { width: min(320px, 100%); height: 4px; background: #2a2c30; }
+#loading-bar { height: 100%; background: var(--frame); transform: scaleX(0); transform-origin: left; }
+#loading .plain { align-self: flex-start; }
+#loading.failed .track { display: none; }
+
+/* start */
+#start { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; padding: calc(var(--above) + 16px) var(--right) var(--below) var(--left); background: linear-gradient(rgba(8, 10, 14, .62), rgba(8, 10, 14, 0) 230px); }
+#start > * { pointer-events: auto; }
+#start header { pointer-events: none; padding: 0 6px; }
+#start header p { margin-top: 8px; font-size: 17px; max-width: 26ch; }
+#start .grille { display: grid; gap: 18px; width: 100%; max-width: 420px; align-self: center; }
+#paints { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+#paints legend { padding: 0; margin-bottom: 8px; color: var(--soft); font-size: 15px; }
+#paints label { position: relative; display: grid; justify-items: center; align-content: start; gap: 7px; padding: 6px 2px; min-height: 76px; cursor: pointer; text-align: center; font-size: 14px; line-height: 1.15; border-radius: 6px; }
+#paints input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.dot { width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(244, 243, 238, .45), inset 0 7px 9px -4px rgba(255, 255, 255, .5); }
+#paints input:checked + .dot { box-shadow: 0 0 0 3px var(--black), 0 0 0 5.5px var(--white), inset 0 7px 9px -4px rgba(255, 255, 255, .5); }
+#paints .name { color: var(--soft); }
+#paints input:checked ~ .name { color: var(--white); }
+#paints input:focus-visible + .dot { outline: 3px solid var(--white); outline-offset: 7px; }
+
+/* driving: what you read */
+#hud { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+#top { position: absolute; top: var(--above); left: var(--left); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+#laps { background: var(--glass); border-radius: 6px; padding: 8px 13px 9px; min-width: 122px; font-size: 14px; line-height: 1.25; }
+#lap-time { font-size: 27px; font-weight: 700; line-height: 1.1; }
+#laps .best { color: var(--soft); }
+#map { width: 104px; height: 90px; fill: none; stroke-linejoin: round; overflow: visible; }
+#map-edge { stroke: rgba(12, 13, 15, .72); stroke-width: 62; }
+#map-road { stroke: var(--white); stroke-width: 24; }
+#map-start { stroke: var(--white); stroke-width: 20; }
+#map-car { fill: #ff2a34; stroke: var(--black); stroke-width: 14; }
+#tools { position: absolute; top: var(--above); right: var(--right); display: flex; gap: 8px; }
+#tools button { width: 46px; height: 46px; background: var(--glass); pointer-events: auto; display: grid; place-items: center; }
+#tools button:hover { background: var(--black); }
+#tools button:active { background: var(--red); }
+#tools svg, #arrows svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#dials { position: absolute; right: var(--right); bottom: var(--below); width: 330px; height: 160px; }
+#toast { position: absolute; left: 50%; top: calc(var(--above) + 66px); transform: translateX(-50%); width: max-content; max-width: min(430px, calc(100% - 32px)); padding: 10px 16px; border-radius: 6px; background: var(--glass); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0; transition: opacity .25s; }
+#toast.shown { opacity: 1; }
+#game[data-screen=menu] :is(#tools, #toast) { visibility: hidden; }
+#game.inside #dials { visibility: hidden; }
+
+/* driving: what you touch */
+#touch { position: absolute; inset: 0; pointer-events: none; touch-action: none; }
+#touch * { touch-action: none; }
+#game:not(.with-touch) #touch { display: none; }
+#steer { position: absolute; left: 0; bottom: 0; width: 52%; height: calc(var(--wheel) + var(--below) + 26px); pointer-events: auto; }
+#wheel { position: absolute; left: var(--left); bottom: var(--below); width: var(--wheel); height: var(--wheel); overflow: visible; will-change: transform; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35)); }
+#wheel .rim { fill: none; stroke: rgba(16, 17, 19, .86); stroke-width: 20; }
+#wheel .light { fill: none; stroke: rgba(244, 243, 238, .75); stroke-width: 2; }
+#wheel .faint { fill: none; stroke: rgba(244, 243, 238, .35); stroke-width: 1.5; }
+#wheel .spoke { fill: rgba(16, 17, 19, .84); }
+#wheel .hub { fill: #17181b; stroke: rgba(244, 243, 238, .45); stroke-width: 1.5; }
+#wheel .mark { fill: var(--frame); }
+#wheel .horn { fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#arrows { position: absolute; left: var(--left); bottom: var(--below); display: none; gap: 10px; }
+#game.with-arrows #arrows { display: flex; }
+#game.with-arrows #steer { display: none; }
+#arrows button { width: var(--pedal); height: 104px; }
+#arrows svg { width: 34px; height: 34px; }
+#feet { position: absolute; right: var(--right); bottom: var(--below); width: calc(var(--pedal) * 2 + 10px); display: grid; gap: 10px; }
+#feet .pedals { display: flex; align-items: flex-end; gap: 10px; }
+#feet .over { display: flex; flex-wrap: wrap; gap: 8px; }
+#arrows button, .pedal, #feet .over button { pointer-events: auto; background-color: var(--glass); box-shadow: inset 0 0 0 1.5px rgba(244, 243, 238, .5); display: grid; place-items: center; }
+.pedal { width: var(--pedal); background-image: repeating-linear-gradient(rgba(244, 243, 238, .26) 0 2px, transparent 2px 10px); background-size: calc(100% - 22px) calc(100% - 46px); background-position: center 12px; background-repeat: no-repeat; border-radius: 9px; }
+.pedal span { align-self: end; padding-bottom: 8px; font-size: 16px; font-weight: 700; }
+#touch-gas { height: 150px; }
+#touch-brake { height: 118px; }
+#touch-hand { flex: 1 1 100%; min-height: 46px; padding: 0 8px; font-size: 15px; font-weight: 700; }
+#feet .over .shift { display: none; flex: 1 1 0; min-height: 46px; font-size: 26px; font-weight: 700; line-height: 1; }
+#game.with-gears #feet .over .shift { display: grid; }
+#touch .pressed { background-color: rgba(150, 14, 21, .92); box-shadow: inset 0 0 0 2px var(--white); }
+.pedal.pressed { transform: translateY(3px) scale(.975); }
+
+/* on a phone the dials sit above the wheel, or between wheel and pedals when it is turned */
+#game.with-touch #dials { right: auto; left: var(--left); bottom: calc(var(--below) + var(--wheel) + 12px); width: var(--dials); height: calc(var(--dials) * .49); }
+#game.with-touch #toast { top: auto; bottom: calc(var(--below) + var(--wheel) + var(--dials) * .49 + 24px); }
+
+/* menu */
+#panel { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; display: flex; padding: var(--above) var(--right) var(--below) var(--left); background: rgba(8, 9, 12, .55); }
+.sheet { margin: auto; width: 100%; max-width: 620px; padding: 26px; display: grid; gap: 18px; }
+.sheet h2 { font-size: 30px; line-height: 1.1; }
+.sheet h3 { font-size: 18px; margin-bottom: -8px; }
+.sheet .row > * { flex: 1 1 auto; }
+.sheet .main { flex-basis: 260px; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 12px 26px; }
+.options fieldset { display: flex; align-items: center; gap: 0; }
+.options legend { float: left; flex: 1; padding: 0; font-size: 16px; }
+.options label { position: relative; }
+.options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.options span { display: grid; place-items: center; min-width: 56px; min-height: 44px; padding: 0 12px; background: #1b1d20; color: var(--soft); font-size: 15px; }
+.options label:first-of-type span { border-radius: 6px 0 0 6px; }
+.options label:last-of-type span { border-radius: 0 6px 6px 0; }
+.options input:checked + span { background: var(--white); color: var(--black); font-weight: 700; }
+.options input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 2px; }
+.sheet ul { padding-left: 18px; display: grid; gap: 6px; color: var(--soft); }
+.sheet dl { display: grid; gap: 7px; }
+.sheet dl div { display: grid; grid-template-columns: 178px 1fr; gap: 12px; }
+.sheet dd { color: var(--soft); }
+kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padding: 5px 7px; margin-right: 4px; text-align: center; border-radius: 4px; background: #26282c; }
+#game:not(.with-touch) .touch-only, #game.with-touch .keys-only { display: none; }
+
+@media (min-aspect-ratio: 1/1) {
+  #start { background: linear-gradient(90deg, rgba(8, 10, 14, .62), rgba(8, 10, 14, 0) 62%); justify-content: space-between; }
+  #start .grille { align-self: flex-start; max-width: 372px; }
+  #game { --wheel: clamp(128px, 45vh, 190px); --pedal: clamp(66px, 10vw, 92px); --dials: clamp(196px, 27vw, 300px); }
+  #steer { width: 46%; height: 68%; }
+  #touch-gas { height: clamp(116px, 40vh, 165px); }
+  #touch-brake { height: clamp(96px, 32vh, 132px); }
+  #game.with-touch #dials { left: 50%; transform: translateX(-50%); bottom: var(--below); }
+  #game.with-touch #toast { top: calc(var(--above) + 66px); bottom: auto; }
+  #game.with-touch #top { flex-direction: row; }
+}
+/* a phone on its side has little height */
+@media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+  h1 { font-size: 38px; }
+  #start { padding-top: calc(var(--above) + 4px); }
+  #start header p { font-size: 16px; margin-top: 4px; max-width: none; }
+  #start .grille { gap: 12px; padding: 18px 20px; }
+  #paints legend { display: none; }
+  #paints label { min-height: 0; padding: 4px 2px 0; }
+  .main, .plain { min-height: 48px; }
+  #map { width: 84px; height: 72px; }
+  #game.with-touch #toast { top: var(--above); max-width: calc(100% - 520px); min-width: 230px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }

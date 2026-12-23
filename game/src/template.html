@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Golf GTI drive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Driving game with a 1990 Volkswagen Golf GTI (Mk2, three doors) modelled in Blender from a scale drawing. Drive a 4 km loop of country road with a touch steering wheel and pedals on a phone, or the keyboard on a computer. Chase, bonnet and driver's seat views, lap times, manual or automatic gears.">
+<meta name="description" content="Drive a 1990 Golf GTI around a country road, on a phone or a computer.">
+<meta name="theme-color" content="#0c0d0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c0d0f'/%3E%3Crect x='3' y='8' width='26' height='16' rx='2' fill='none' stroke='%23d3121c' stroke-width='2'/%3E%3Ccircle cx='9' cy='16' r='4' fill='%23f3f2ed'/%3E%3Ccircle cx='23' cy='16' r='4' fill='%23f3f2ed'/%3E%3C/svg%3E">
+<!--STYLE-->
+</head>
+<body>
+<main id="game" data-screen="loading">
+  <canvas id="view" aria-label="The car on the road. Drag to look around."></canvas>
+
+  <section id="loading" aria-live="polite">
+    <h1>Golf GTI</h1>
+    <p id="loading-step">Unpacking</p>
+    <div class="track"><div id="loading-bar"></div></div>
+    <button id="reload" class="plain" hidden>Load again</button>
+    <noscript>This game needs JavaScript.</noscript>
+  </section>
+
+  <section id="start" hidden>
+    <header>
+      <h1>Golf GTI</h1>
+      <p>Three doors, 1990. Four kilometres of country road.</p>
+    </header>
+    <div class="grille">
+      <fieldset id="paints"><legend>Paint</legend></fieldset>
+      <div class="row">
+        <button id="drive" class="main">Drive</button>
+        <button id="settings" class="plain">Settings</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="hud" hidden>
+    <div id="top">
+      <section id="laps" aria-label="Lap times">
+        <p id="lap-number">Lap 1</p>
+        <p id="lap-time">0:00.0</p>
+        <p class="best">Best <span id="lap-best">none yet</span></p>
+      </section>
+      <svg id="map" role="img" aria-label="Map of the road">
+        <path id="map-edge"/><path id="map-road"/><path id="map-start"/>
+        <path id="map-car" d="M0-76 50 60 0 32-50 60Z"/>
+      </svg>
+    </div>
+    <nav id="tools" aria-label="While driving">
+      <button data-press="view" id="tool-view" aria-label="Change view"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.9"/></svg></button>
+      <button data-press="reset" id="tool-reset" aria-label="Back on the road"><svg viewBox="0 0 24 24"><path d="M5 12a7.2 7.2 0 1 0 2.3-5.3"/><path d="M7.6 2.6v4.3h4.3"/></svg></button>
+      <button data-press="pause" id="tool-menu" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
+    </nav>
+    <canvas id="dials" aria-hidden="true"></canvas>
+    <p id="toast" role="status"></p>
+  </div>
+
+  <div id="touch" hidden>
+    <div id="steer" aria-label="Steering wheel, slide sideways">
+      <svg id="wheel" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="86" class="rim"/>
+        <circle cx="100" cy="100" r="96" class="light"/>
+        <circle cx="100" cy="100" r="76" class="faint"/>
+        <path class="spoke" d="M26 88 66 82 134 82 174 88 174 106 134 112 66 112 26 106Z"/>
+        <path class="spoke" d="M72 108 92 114 74 166 56 156ZM128 108 108 114 126 166 144 156Z"/>
+        <rect class="hub" x="62" y="72" width="76" height="54" rx="11"/>
+        <path class="mark" d="M95 5h10v17H95z"/>
+        <path class="horn" d="M84 99h5l12-8v20l-12-8h-5zM107 94c4 4 4 10 0 14M112 89c7 7 7 17 0 24"/>
+      </svg>
+    </div>
+    <div id="arrows">
+      <button id="touch-left" tabindex="-1" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button>
+      <button id="touch-right" tabindex="-1" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4.5 16.5 12 9 19.5"/></svg></button>
+    </div>
+    <div id="feet">
+      <div class="over">
+        <button data-press="shiftDown" data-early class="shift" tabindex="-1" aria-label="Lower gear">&minus;</button>
+        <button data-press="shiftUp" data-early class="shift" tabindex="-1" aria-label="Higher gear">+</button>
+        <button id="touch-hand" tabindex="-1">Handbrake</button>
+      </div>
+      <div class="pedals">
+        <button id="touch-brake" class="pedal" tabindex="-1"><span>Brake</span></button>
+        <button id="touch-gas" class="pedal" tabindex="-1"><span>Gas</span></button>
+      </div>
+    </div>
+  </div>
+
+  <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+    <div class="grille sheet">
+      <h2 id="panel-title">Paused</h2>
+      <div class="row">
+        <button id="resume" class="main">Drive on</button>
+        <button id="restart" class="plain">Start again</button>
+        <button id="fullscreen" class="plain">Full screen</button>
+      </div>
+      <div class="options">
+        <fieldset class="touch-only"><legend>Steer with</legend>
+          <label><input type="radio" name="steering" value="wheel"><span>Wheel</span></label>
+          <label><input type="radio" name="steering" value="arrows"><span>Arrows</span></label></fieldset>
+        <fieldset><legend>Gears</legend>
+          <label><input type="radio" name="gears" value="automatic"><span>Automatic</span></label>
+          <label><input type="radio" name="gears" value="manual"><span>Manual</span></label></fieldset>
+        <fieldset><legend>Driving aids</legend>
+          <label><input type="radio" name="aids" value="on"><span>On</span></label>
+          <label><input type="radio" name="aids" value="off"><span>Off</span></label></fieldset>
+        <fieldset><legend>Speed in</legend>
+          <label><input type="radio" name="units" value="kmh"><span>km/h</span></label>
+          <label><input type="radio" name="units" value="mph"><span>mph</span></label></fieldset>
+        <fieldset><legend>Sound</legend>
+          <label><input type="radio" name="sound" value="on"><span>On</span></label>
+          <label><input type="radio" name="sound" value="off"><span>Off</span></label></fieldset>
+        <fieldset><legend>Headlights</legend>
+          <label><input type="radio" name="lights" value="on"><span>On</span></label>
+          <label><input type="radio" name="lights" value="off"><span>Off</span></label></fieldset>
+      </div>
+      <h3>How to drive</h3>
+      <ul class="touch-only">
+        <li>Slide your left thumb sideways to steer. It works from wherever you put it down.</li>
+        <li>Roll your right thumb between gas and brake.</li>
+        <li>To reverse, stop and keep holding the brake.</li>
+        <li>Drag the picture to look around. Tap the middle of the wheel for the horn.</li>
+      </ul>
+      <dl class="keys-only">
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dt><dd>Gas, brake and steer. Stop and keep braking to reverse</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div>
+        <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Lower and higher gear, with manual gears</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>Change view</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>Back on the road</dd></div>
+        <div><dt><kbd>H</kbd><kbd>L</kbd></dt><dd>Horn and headlights</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <p id="help-touch" hidden>Slide your left thumb to steer. To reverse, stop and keep holding the brake.</p>
+  <p id="help-keys" hidden>Drive with the arrow keys or W A S D. Space is the handbrake, C changes the view, Esc pauses.</p>
+</main>
+<!--SETTINGS-->
+<!--MODEL-->
+<!--THREE-->
+<!--GAME-->
+</body>
+</html>
