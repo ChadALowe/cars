@@ -1,0 +1,504 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Every number the driving game uses. The car's own dimensions and materials are in car.xml.
+
+  Units are metres, seconds, kilograms, newtons and degrees unless a key says otherwise.
+  "1 2 3" is a list of numbers, "1,2 3,4" a list of points. Colours are sRGB hex values.
+  World directions: x and z lie on the ground, y points up. After a change run: python3 golf/build.py
+-->
+<game>
+  <light>
+    <!-- direction the light comes from: 0 = +z, 90 = +x -->
+    <sunAzimuth>226</sunAzimuth>
+    <sunHeight>31</sunHeight>
+    <sunColor>#ffe2b8</sunColor>
+    <sunStrength>3.9</sunStrength>
+    <skyColor>#a9c4e6</skyColor>
+    <groundColor>#7d7a5c</groundColor>
+    <skyStrength>1.25</skyStrength>
+    <exposure>1</exposure>
+    <carShadow><size>9</size><pixels>1024</pixels><softness>2.2</softness><bias>-0.0006</bias><normalBias>0.018</normalBias><distance>24</distance></carShadow>
+  </light>
+
+  <haze>
+    <color>#c3d0da</color>
+    <sunColor>#f6e3bd</sunColor>
+    <sunFocus>3</sunFocus>
+    <distance>1500</distance>
+    <power>1.25</power>
+  </haze>
+
+  <sky>
+    <middle>#86b0da</middle>
+    <top>#2f66ab</top>
+    <middleRise>6</middleRise>
+    <topRise>2.6</topRise>
+    <glow>#ffdca0</glow>
+    <glowWide>0.16</glowWide>
+    <glowNear>0.5</glowNear>
+    <sunSize>0.62</sunSize>
+    <sunBrightness>26</sunBrightness>
+    <cloudSize>2048 512</cloudSize>
+    <cloudScale>0.62</cloudScale>
+    <cloudFrom>0.5</cloudFrom>
+    <cloudTo>0.74</cloudTo>
+    <cloudAmount>0.92</cloudAmount>
+    <cloudShade>#a9b3c3</cloudShade>
+    <cloudLight>#fffaf0</cloudLight>
+    <cloudGlow>0.35</cloudGlow>
+  </sky>
+
+  <!-- what the paint and glass reflect -->
+  <reflections>
+    <size>256</size>
+    <strength>1</strength>
+    <treeHeight>0.07</treeHeight>
+    <trees>#27331f</trees>
+    <grass>#56613a</grass>
+    <road>#6d6c68</road>
+    <!-- how much colour the reflections lose; a deep blue sky would tint red paint pink -->
+    <mute>0.55</mute>
+    <coatRoughness>0.03</coatRoughness>
+    <!-- how much the baked contact shading also dims direct sun -->
+    <shadeOnSun>0.55</shadeOnSun>
+  </reflections>
+
+  <road>
+    <!-- x,z,height of the loop -->
+    <loop>-430,372,2 -290,392,2 -120,398,2 50,388,2.5 210,352,4 330,276,6 392,160,10 372,40,14 286,-28,17 232,-108,20 268,-202,24 376,-262,29 478,-330,34 494,-440,38 410,-512,39 292,-480,36 196,-398,32 84,-372,27 -20,-436,22 -136,-512,17 -268,-512,12 -352,-430,9 -338,-326,8 -238,-262,10 -150,-196,14 -128,-104,18 -196,-30,21 -310,-18,20 -424,-60,17 -530,-20,13 -582,90,8 -572,220,4 -524,322,2</loop>
+    <splineSteps>40</splineSteps>
+    <sampleStep>2.5</sampleStep>
+    <width>8</width>
+    <shoulder>1.7</shoulder>
+    <shoulderDrop>0.34</shoulderDrop>
+    <crown>0.05</crown>
+    <heightSmooth>32</heightSmooth>
+    <bendSmooth>6</bendSmooth>
+    <!-- banking: slope for each 1/m of bend, up to a limit -->
+    <bankPerBend>4.2</bankPerBend>
+    <maxBank>0.055</maxBank>
+    <bankSmooth>16</bankSmooth>
+    <lookupCell>24</lookupCell>
+    <chunk>100</chunk>
+    <!-- metres along the loop where the start line is, and where the car waits behind it -->
+    <start>262</start>
+    <grid>14</grid>
+    <lane>1.9</lane>
+    <paint>
+      <pixels>1024 1024</pixels>
+      <period>12</period>
+      <asphalt>#767678</asphalt>
+      <white>#e9e7df</white>
+      <lineWidth>0.13</lineWidth>
+      <edgeInset>0.28</edgeInset>
+      <dash>4</dash>
+      <gravel>#857a62</gravel>
+      <seed>11</seed>
+    </paint>
+    <roughness>0.92</roughness>
+    <cracks><seed>4</seed><count>130</count><long>2.4 6</long></cracks>
+  </road>
+
+  <land>
+    <seed>7</seed>
+    <centre>-45 -60</centre>
+    <size>1500</size>
+    <cell>5</cell>
+    <chunkCells>20</chunkCells>
+    <anchorEvery>24</anchorEvery>
+    <anchorSoft>30</anchorSoft>
+    <hillLength>330</hillLength>
+    <hillLevel>0.42</hillLevel>
+    <hillHeight>58</hillHeight>
+    <hillsFull>260</hillsFull>
+    <flatBeside>8</flatBeside>
+    <blendBeside>34</blendBeside>
+    <belowRoad>0.2</belowRoad>
+    <edgeHeight>16</edgeHeight>
+    <edgeFade>170</edgeFade>
+    <bumpLength>1.7</bumpLength>
+    <bumpHeight>0.05</bumpHeight>
+  </land>
+
+  <!-- the crops that make up the patchwork; shares add up to 1 -->
+  <fields>
+    <pixels>2048</pixels>
+    <gapScale>120</gapScale>
+    <size>210 150</size>
+    <jitter>0.5</jitter>
+    <turn>24</turn>
+    <fromRoad>16 24</fromRoad>
+    <rowGap>4.6</rowGap>
+    <tramGap>21</tramGap>
+    <hedge>0.42</hedge>
+    <meadow>#638541</meadow>
+    <meadowDry>#939355</meadowDry>
+    <crops list="yes">
+      <crop><share>0.36</share><color>#7c8f42</color><rows>0.02</rows></crop>
+      <crop><share>0.24</share><color>#c9a954</color><rows>0.05</rows></crop>
+      <crop><share>0.16</share><color>#5f7a35</color><rows>0.09</rows></crop>
+      <crop><share>0.12</share><color>#8f7350</color><rows>0.08</rows></crop>
+      <crop><share>0.12</share><color>#b9b05c</color><rows>0.04</rows></crop>
+    </crops>
+  </fields>
+
+  <!-- gravel farm tracks: each path is a list of x,z points -->
+  <lanes>
+    <pixels>2048</pixels>
+    <width>4.4</width>
+    <color>#a89a7c</color>
+    <paths list="yes">
+      <path>338,274 366,304 384,318 396,334 420,334 458,352 474,350 512,366 560,372</path>
+      <path>404,264 414,282 408,304 396,334 392,366 420,402 430,440 410,520</path>
+      <path>-330,384 -338,330 -300,262 -210,230 -110,250 -20,232 60,240 130,262 170,300 176,348</path>
+      <path>-60,404 -52,470 -90,520 -180,560 -300,540 -420,470 -442,390</path>
+      <path>292,-30 330,30 440,60 520,20 610,-60</path>
+      <path>-100,-104 0,-120 90,-90 180,-90 222,-100</path>
+      <path>-600,120 -680,110 -720,0 -700,-160</path>
+    </paths>
+  </lanes>
+
+  <grass>
+    <seed>5</seed>
+    <pixels>512</pixels>
+    <strokes>9000</strokes>
+    <tile>3.1</tile>
+    <wideTile>27</wideTile>
+    <fade>14 90</fade>
+  </grass>
+
+  <!-- shadows of trees on the ground: 1 = full sun -->
+  <shade>
+    <seed>3</seed>
+    <pixels>2048</pixels>
+    <leafTile>9.5</leafTile>
+    <darkest>0.1</darkest>
+    <lookup>768</lookup>
+  </shade>
+
+  <trees>
+    <seed>19</seed>
+    <pixels>1024</pixels>
+    <leaves>620</leaves>
+    <leafColor>#7f9a48</leafColor>
+    <needleColor>#5d7a4c</needleColor>
+    <barkColor>#6b5b49</barkColor>
+    <cutoff>0.42</cutoff>
+    <!-- how dark the middle of a crown is, and how strongly low sun shines through the leaves -->
+    <inside>0.34</inside>
+    <glow>0.55</glow>
+    <vary>0.13</vary>
+    <variants>3</variants>
+    <square>240</square>
+    <!-- trees further than this from the road use fewer, bigger leaf cards -->
+    <farFrom>120</farFrom>
+    <farShare>0.4</farShare>
+    <sway>0.012</sway>
+    <swayHeight>10</swayHeight>
+    <spacingCell>8</spacingCell>
+    <fromRoad>6.5</fromRoad>
+    <!-- metres: total height, crown radius, height where the crown starts, room each tree needs -->
+    <kinds>
+      <linden><shape>broadleaf</shape><height>13.5</height><crown>4.7</crown><crownFrom>2.7</crownFrom><blobs>7</blobs><cards>7</cards><card>4.1</card><trunk>0.3</trunk><room>9</room><leaf>#e2f0a8</leaf></linden>
+      <oak><shape>broadleaf</shape><height>14.5</height><crown>6.4</crown><crownFrom>2.6</crownFrom><blobs>8</blobs><cards>8</cards><card>4.9</card><trunk>0.42</trunk><room>10.5</room><leaf>#c9d68c</leaf></oak>
+      <poplar><shape>broadleaf</shape><height>21</height><crown>2.2</crown><crownFrom>1.8</crownFrom><blobs>9</blobs><cards>5</cards><card>3.3</card><trunk>0.3</trunk><room>5</room><leaf>#d3e39a</leaf></poplar>
+      <spruce><shape>spruce</shape><height>18</height><crown>3.9</crown><crownFrom>1</crownFrom><blobs>17</blobs><cards>8</cards><card>1</card><trunk>0.24</trunk><room>6</room><leaf>#cfe0c0</leaf></spruce>
+      <bush><shape>broadleaf</shape><height>2.1</height><crown>1.8</crown><crownFrom>-0.7</crownFrom><blobs>4</blobs><cards>5</cards><card>1.7</card><trunk>0</trunk><room>3</room><leaf>#d9e59a</leaf></bush>
+    </kinds>
+    <!-- stretches with trees along both sides, in metres along the road -->
+    <avenues list="yes">
+      <row><kind>linden</kind><from>3500</from><to>3990</to><every>13</every><beside>3.4</beside></row>
+    </avenues>
+    <woods list="yes">
+      <wood><at>338 -112</at><radius>84</radius><count>95</count><mix>spruce spruce oak</mix></wood>
+      <wood><at>160 -196</at><radius>70</radius><count>75</count><mix>spruce spruce linden</mix></wood>
+      <wood><at>-232 -398</at><radius>62</radius><count>48</count><mix>oak linden spruce</mix></wood>
+      <wood><at>-440 -470</at><radius>88</radius><count>80</count><mix>oak linden</mix></wood>
+      <wood><at>-228 -138</at><radius>52</radius><count>42</count><mix>linden oak</mix></wood>
+      <wood><at>-48 -40</at><radius>58</radius><count>45</count><mix>oak linden</mix></wood>
+      <wood><at>-330 190</at><radius>80</radius><count>60</count><mix>oak spruce linden</mix></wood>
+      <wood><at>110 180</at><radius>64</radius><count>40</count><mix>linden oak</mix></wood>
+      <wood><at>300 -400</at><radius>46</radius><count>30</count><mix>spruce</mix></wood>
+      <wood><at>590 -250</at><radius>80</radius><count>60</count><mix>spruce oak</mix></wood>
+      <wood><at>560 130</at><radius>84</radius><count>55</count><mix>oak linden spruce</mix></wood>
+      <wood><at>-120 545</at><radius>90</radius><count>60</count><mix>oak linden</mix></wood>
+      <wood><at>-560 480</at><radius>100</radius><count>60</count><mix>spruce oak</mix></wood>
+      <wood><at>-690 -230</at><radius>90</radius><count>60</count><mix>spruce spruce linden</mix></wood>
+      <wood><at>60 -620</at><radius>90</radius><count>60</count><mix>spruce oak</mix></wood>
+    </woods>
+    <singleKinds>oak linden poplar</singleKinds>
+    <singles>-352,352 -20,356 24,420 92,350 -236,430 -455,410 238,300 440,110 420,20 -60,330 -210,300 260,60 330,10 -70,-150 -290,-90 -400,20 -470,60 -640,40 130,-300 40,-330 -60,-370 460,-250 540,-420 -130,-440 -400,-330 0,80 180,20 -160,120</singles>
+    <!-- x, z, size: trees between the houses -->
+    <gardenKinds>linden oak</gardenKinds>
+    <gardenTrees>380,316,0.62 408,284,0.6 432,276,0.7 428,312,0.55 456,316,0.7 482,310,0.6 418,364,0.8 456,358,0.66 386,336,0.5 352,344,0.75 424,414,0.8 462,396,0.7 498,392,0.9 512,330,0.8 486,358,0.55 376,398,0.8 346,322,0.6 440,428,0.9 402,428,0.8 522,300,0.9 500,280,0.8 454,268,0.8</gardenTrees>
+    <bushes>170</bushes>
+    <bushFrom>5</bushFrom>
+    <bushTo>26</bushTo>
+  </trees>
+
+  <!-- long grass and flowers beside the tarmac -->
+  <verge>
+    <seed>31</seed>
+    <blades>9</blades>
+    <variants>3</variants>
+    <perMetre>8</perMetre>
+    <from>0.75</from>
+    <wide>5</wide>
+    <height>0.22 0.5</height>
+    <root>#4c5a24</root>
+    <tips>#a5ac54 #8fa045 #c2b66a</tips>
+    <flowers>#c8281c #f1eee2</flowers>
+    <flowerShare>0.05</flowerShare>
+    <sway>0.12</sway>
+    <chunk>40</chunk>
+    <seenFrom>120</seenFrom>
+  </verge>
+
+  <!-- hills beyond the drivable land -->
+  <backdrop>
+    <seed>23</seed>
+    <landCells>12</landCells>
+    <rings>26</rings>
+    <riseOver>1300</riseOver>
+    <low>14</low>
+    <high>420</high>
+    <hillLength>1500</hillLength>
+    <woods>#2f4222</woods>
+    <woodsFrom>30</woodsFrom>
+    <woodsTo>120</woodsTo>
+  </backdrop>
+
+  <!--
+    The car on the road. Sized to match the 1990 GTI 8V: about 82 kW, 0 to 100 km/h in 9.7 s, 191 km/h.
+    "aids" below are the driving helps that can be switched off in the settings.
+  -->
+  <vehicle>
+    <gravity>9.81</gravity>
+    <stepsPerSecond>240</stepsPerSecond>
+    <!-- with a driver on board -->
+    <mass>1000</mass>
+    <frontWeight>0.61</frontWeight>
+    <centreHeight>0.52</centreHeight>
+    <!-- resistance to turning about the left, up and forward axes, kg m2 -->
+    <inertia>1350 1450 420</inertia>
+    <wheelInertia>0.95</wheelInertia>
+    <dropSpeed>1.6</dropSpeed>
+    <accelSmooth>14</accelSmooth>
+
+    <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip -->
+    <frontAxle>
+      <spring>25500</spring><damperIn>1900</damperIn><damperOut>2900</damperOut><antiRoll>6000</antiRoll>
+      <droop>0.095</droop><bump>0.07</bump><bumpStop>140000</bumpStop>
+      <brake>1250</brake><peakAngle>8.4</peakAngle><grip>0.98</grip>
+    </frontAxle>
+    <rearAxle>
+      <spring>19500</spring><damperIn>1500</damperIn><damperOut>2300</damperOut><antiRoll>13500</antiRoll>
+      <droop>0.085</droop><bump>0.08</bump><bumpStop>120000</bumpStop>
+      <brake>520</brake><peakAngle>7.2</peakAngle><grip>1.03</grip>
+    </rearAxle>
+
+    <tyres>
+      <peakSlip>0.11</peakSlip>
+      <!-- share of the grip left when fully sliding -->
+      <slide>0.8</slide>
+      <!-- grip lost for each extra parked-load a tyre carries, and the limits of that effect -->
+      <loadFade>0.12</loadFade><leastGrip>0.78</leastGrip><mostGrip>1.1</mostGrip>
+      <lowSpeed>3</lowSpeed>
+      <squealAt>4</squealAt>
+      <!-- aids: share of the available grip that brakes and engine may use -->
+      <brakeAid>0.97</brakeAid>
+      <pullAid>1.12</pullAid>
+      <pullAidBelow>40</pullAidBelow>
+    </tyres>
+
+    <!-- drag is a share of the weight on the wheel -->
+    <ground>
+      <asphalt><grip>1</grip><drag>0.013</drag></asphalt>
+      <shoulder><grip>0.8</grip><drag>0.03</drag></shoulder>
+      <grass><grip>0.6</grip><drag>0.19</drag></grass>
+    </ground>
+
+    <air><density>1.2</density><dragArea>0.643</dragArea></air>
+
+    <engine>
+      <!-- rpm,Nm at full throttle -->
+      <torque>0,60 800,100 1500,126 2000,139 2500,148 3000,153 3500,154 4000,152 4500,149 5000,145 5500,141 6000,127 6500,106 6900,70 7200,0</torque>
+      <idle>870</idle>
+      <idleHelp>0.35</idleHelp>
+      <limit>6700</limit>
+      <limitGap>220</limitGap>
+      <inertia>0.16</inertia>
+      <!-- engine braking in Nm: fixed part and part for each rpm -->
+      <dragFixed>14</dragFixed>
+      <dragPerRpm>0.0052</dragPerRpm>
+      <response>11</response>
+    </engine>
+
+    <gears>
+      <ratios>3.45 2.12 1.44 1.13 0.91</ratios>
+      <reverse>3.17</reverse>
+      <final>3.67</final>
+      <efficiency>0.9</efficiency>
+      <shiftTime>0.24</shiftTime>
+      <shiftGap>0.7</shiftGap>
+      <!-- automatic changes, in rpm: gentle driving to flat out -->
+      <upEasy>2700</upEasy><upHard>6250</upHard>
+      <downEasy>1350</downEasy><downHard>3400</downHard>
+      <upLeaning>6100</upLeaning>
+      <!-- no upshift while cornering harder than this, m/s2 -->
+      <holdInCorners>4.6</holdInCorners>
+      <brakeUrge>0.55</brakeUrge>
+      <!-- clutch: Nm it can carry, where it starts to bite, and when it locks up -->
+      <clutch>260</clutch>
+      <clutchPerSlip>14</clutchPerSlip>
+      <biteFrom>950</biteFrom><biteFull>2900</biteFull>
+      <lockAbove>1150</lockAbove><lockWithin>140</lockWithin>
+      <!-- limited slip between the front wheels, Nm per rad/s and at most -->
+      <diffLock>22</diffLock><diffMax>240</diffMax>
+      <standstill>0.7</standstill>
+      <reverseAfter>0.55</reverseAfter>
+      <reversePower>0.7</reversePower>
+      <reverseBelow>2.5</reverseBelow>
+      <holdBelow>0.8</holdBelow><hold>0.35</hold>
+      <!-- slower than this with the brake on, the car stands completely still -->
+      <parkedBelow>0.12</parkedBelow>
+    </gears>
+
+    <steering>
+      <lock>32</lock>
+      <!-- cornering, in g, that full steering asks for at speed, plus some spare degrees -->
+      <sideways>0.92</sideways>
+      <spare>5.4</spare>
+      <spareWithoutAids>8</spareWithoutAids>
+      <rate>150</rate>
+      <!-- aids: opposite lock when the back slides, and a limit on how fast the car may spin -->
+      <help>0.75</help>
+      <helpFrom>3.5</helpFrom>
+      <helpAbove>5</helpAbove>
+      <helpAfterHandbrake>0.45</helpAfterHandbrake>
+      <spinLimit>1.12</spinLimit>
+      <spinHelp>9000</spinHelp>
+    </steering>
+    <handbrake>1500</handbrake>
+
+    <!-- points of the body that can touch the ground: left, up, forward from the model's origin -->
+    <hull>0.72,0.24,1.93 -0.72,0.24,1.93 0.72,0.27,-1.9 -0.72,0.27,-1.9 0.76,0.22,0 -0.76,0.22,0 0.52,1.37,0.35 -0.52,1.37,0.35 0.52,1.38,-1.25 -0.52,1.38,-1.25 0.78,0.85,1.2 -0.78,0.85,1.2 0.78,0.9,-1.6 -0.78,0.9,-1.6</hull>
+    <hullSpring>90000</hullSpring>
+    <hullDamper>5200</hullDamper>
+    <hullGrip>0.45</hullGrip>
+    <cornerRound>0.22</cornerRound>
+  </vehicle>
+
+  <quality>
+    <anisotropy>8</anisotropy>
+  </quality>
+
+  <!-- a flat piece of tarmac beside the first straight, for practising -->
+  <carPark>
+    <seed>14</seed>
+    <centre>-120 371</centre>
+    <size>92 50</size>
+    <turn>-1.2</turn>
+    <height>2.03</height>
+    <asphalt>#8b8b8c</asphalt>
+    <paint>#e6e4dc</paint>
+    <tile>7</tile>
+    <line>0.12</line>
+    <bay>2.6 5</bay>
+    <!-- rows of bays: from, to, far edge, direction (all in the car park's own coordinates) -->
+    <rows>-43,-9.2,-24,1 9,42.8,-24,1</rows>
+  </carPark>
+
+  <startLine><squares>16</squares><light>#efede6</light><dark>#1c1c1e</dark></startLine>
+
+  <gantry>
+    <text>START / ZIEL</text>
+    <color>#b3121b</color>
+    <beside>1.5</beside>
+    <high>5.2</high>
+    <board>1.15</board>
+    <leg>0.42</leg>
+  </gantry>
+
+  <!-- marker posts along the road -->
+  <posts>
+    <beside>0.95</beside>
+    <every>50</every>
+    <everyInBends>16</everyInBends>
+    <wide>0.13</wide><deep>0.09</deep><high>1.02</high>
+    <white>#f3f2ec</white><black>#17171a</black><reflector>#f0b429</reflector>
+  </posts>
+
+  <bendSigns>
+    <tighterThan>92</tighterThan>
+    <every>14</every>
+    <beside>2.6</beside>
+    <seenFrom>42</seenFrom>
+    <size>1.5 0.75</size>
+    <foot>0.75</foot>
+    <back>#8d9194</back>
+  </bendSigns>
+
+  <!-- steel rails: from, to (metres along the loop), side (1 = left, -1 = right) -->
+  <rails>
+    <stretches>1040,1180,-1 1560,1760,-1 1905,2020,-1 2500,2660,-1</stretches>
+    <postEvery>4</postEvery>
+    <beside>1.5</beside>
+    <high>0.62</high>
+    <thick>0.16</thick>
+    <color>#c2c7ca</color>
+  </rails>
+
+  <placeSign>
+    <name>Oberwaldau</name>
+    <district>Kreis Falkenried</district>
+    <at>560</at>
+    <beside>2</beside>
+    <size>1.6 0.8</size>
+    <foot>1.1</foot>
+    <color>#f3c217</color><ink>#1a1a1a</ink><back>#7d8083</back>
+  </placeSign>
+
+  <village>
+    <seed>41</seed>
+    <!-- trees keep out of this circle -->
+    <centre>436 352</centre>
+    <radius>92</radius>
+    <walls>#f3ecd9 #ead9b0 #f5f1e8 #e6c9a5 #d8dccb #efd9c4</walls>
+    <roofs>#a5492f #93402b #b3573a #7c3a2b</roofs>
+    <beams>#4a3527</beams>
+    <shutters>#3f5a43</shutters>
+    <wood>#4b3a2c</wood>
+    <chimney>#8a5a48</chimney>
+    <stone>#a39c8c</stone>
+    <house><tile>3</tile><storey>2.8</storey><eaves>0.45</eaves><pitch>46</pitch><sunk>1.6</sunk></house>
+    <!-- x, z, turn, width, depth, storeys, half-timbered (0 or 1) -->
+    <houses>372,300,38,12,8.5,2,1 392,274,58,11,8,2,0 361,331,20,10,8,1,0 398,318,-52,13,9,2,1 420,292,60,10,8,2,0 384,352,12,12,8.5,2,0 412,350,-30,11,8,2,1 446,300,75,12,9,1,0 468,330,85,14,9,2,0 442,392,-10,12,8.5,2,1 402,388,8,11,8,1,0 470,372,60,12,8.5,2,0 494,344,20,18,11,1,0 366,378,-6,10,8,2,0 476,412,-20,12,9,2,0</houses>
+    <!-- nave length, width and wall height; tower width and height -->
+    <church><at>440 340</at><turn>18</turn><nave>17 9.5 6.5</nave><tower>5.4 16.5</tower><spire>14</spire><wall>#f1eadb</wall><roof>#4b5258</roof></church>
+    <gardenWalls>352,312,366,287 380,262,398,252 408,268,430,274</gardenWalls>
+  </village>
+
+  <!-- things that fall over when hit. radius and size in metres, mass in kg, rub = friction on the ground -->
+  <loose>
+    <post><radius>0.07</radius><mass>7</mass><tips>1</tips><flat>1</flat><lie>0.06</lie><hop>0.1</hop><twist>0.5</twist><rub>0.6</rub><shadow>1</shadow></post>
+    <sign><radius>0.5</radius><mass>14</mass><tips>1</tips><flat>1</flat><lie>0.05</lie><hop>0.1</hop><twist>0.35</twist><rub>0.6</rub><shadow>1</shadow></sign>
+    <cone><radius>0.18</radius><mass>3</mass><tips>1</tips><flat>0</flat><lie>0.16</lie><hop>0.2</hop><twist>1.4</twist><rub>0.55</rub><shadow>1</shadow></cone>
+    <bale><radius>0.75</radius><mass>150</mass><tips>0</tips><flat>0</flat><lie>0</lie><hop>0.02</hop><twist>0.12</twist><rub>0.75</rub><shadow>1</shadow></bale>
+  </loose>
+
+  <cone>
+    <color>#e8590f</color><band>#f4f3ee</band><radius>0.17</radius><high>0.6</high>
+    <!-- in the car park's own coordinates: a slalom, a gate and a ring to circle -->
+    <places>-36,9 -28,9 -20,9 -12,9 -4,9 4,9 12,9 38,-1 36.8,3.6 33.5,7 29,8.2 24.5,7 21.2,3.6 20,-1 21.2,-5.6 24.5,-9 29,-10.2 33.5,-9 36.8,-5.6 -42,20 -42,14 -36,-8 -30.5,-8</places>
+  </cone>
+
+  <bale>
+    <color>#d8b45e</color><radius>0.72</radius><wide>1.25</wide>
+    <!-- x, z, turn -->
+    <places>-170,349,10 -170,352,8 -68,346,80 -66,349.5,75 -250,352,30 -262,340,70 -281,356,12 -300,338,44 -238,332,85 12,362,20 28,350,60 46,366,5 60,344,38 246,-60,30 246,-64,20 -96,-120,70 -92,-98,85 -372,-440,40 -362,-452,55 416,-528,10 424,-522,35 398,-532,-10 180,366,20 196,372,65</places>
+  </bale>
+
+  <!-- fixed obstacles -->
+  <solids><cell>16</cell><reach>3.2</reach><wall>0.2</wall><trunk>0.95</trunk><bounce>0.18</bounce><rub>0.32</rub><railRub>0.12</railRub></solids>
+</game>

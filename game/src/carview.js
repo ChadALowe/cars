@@ -1,0 +1,130 @@
+// The Blender model in the scene: puts body, wheels and steering wheel where the physics says, and works the lights and cabin dials.
+const NO_SHADOW = new Set(['glass', 'headGlass', 'headBulb', 'headBowl', 'plateInk', 'redStripe', 'mirrorGlass', 'gauge', 'chrome']);
+
+class CarView {
+  constructor(scene, model, reflections, sun) {
+    const { set, sunOnCar } = carMaterials(reflections), C = GAME.cabin;
+    this.materials = set; this.sunOnCar = sunOnCar; this.sun = sun;
+    this.group = new THREE.Group(); this.wheels = []; this.undersides = new THREE.Group();
+    const parts = name => {
+      const holder = new THREE.Group();
+      for (const { material, geometry } of model.meshes[model.nodes[name].mesh]) {
+        const mesh = new THREE.Mesh(geometry, set[material]);
+        mesh.castShadow = !NO_SHADOW.has(material);
+        mesh.receiveShadow = true;
+        if (set[material].transparent) mesh.renderOrder = 10;
+        holder.add(mesh);
+      }
+      holder.quaternion.fromArray(model.nodes[name].turn);
+      return holder;
+    };
+    this.group.add(parts('Body'));
+    for (const name of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
+      const pivot = new THREE.Group(), axle = new THREE.Group(), at = model.nodes[name].at;
+      axle.add(parts(name)); pivot.add(axle); pivot.position.fromArray(at);
+      this.group.add(pivot);
+      this.wheels.push({ pivot, axle, height: at[1] });
+    }
+    this.steering = parts('SteeringWheel');
+    this.steering.position.fromArray(model.nodes.SteeringWheel.at);
+    this.steeringRest = this.steering.quaternion.clone();
+    this.group.add(this.steering);
+
+    // From the driver's seat the backs of the panels show; this paints them black. Hidden in the outside views.
+    const black = new THREE.MeshBasicMaterial({ color: C.underside, side: THREE.BackSide });
+    for (const { material, geometry } of model.meshes.Body) if (C.undersideOf.split(' ').includes(material)) this.undersides.add(new THREE.Mesh(geometry, black));
+    this.undersides.visible = false;
+    this.group.add(this.undersides);
+
+    this.dials = this.makeDials();
+    set.tailRed.emissive.set(GAME.lamps.tail); set.tailWhite.emissive.set(GAME.lamps.reverse); set.headBulb.emissive.set(GAME.lamps.head); set.headBowl.emissive.set(GAME.lamps.head);
+    this.lightsOn = false; this.brakeGlow = 0;
+    this.setInside(false);
+    scene.add(this.group);
+
+    const S = GAME.light.carShadow, eye = sun.shadow.camera;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(S.pixels, S.pixels);
+    eye.left = eye.bottom = -S.size / 2; eye.right = eye.top = S.size / 2; eye.near = 1; eye.far = S.distance * 2;
+    sun.shadow.bias = S.bias; sun.shadow.normalBias = S.normalBias; sun.shadow.radius = S.softness;
+  }
+
+  makeDials() {
+    const I = CAR.interior, b = I.binnacle, r = b.dialRadius * MM, y = (I.dash.top + b.height / 2 - b.dialDrop) * MM, z = (CAR.dimensions.wheelbase / 2 - I.dash.rear - b.dialOut) * MM - 0.0035;
+    const needle = new Shape(), group = new THREE.Group(), out = {};
+    needle.quad([[-0.0011, -r * 0.16, 0], [0.0011, -r * 0.16, 0], [0.0005, r * 0.84, 0], [-0.0005, r * 0.84, 0]]);
+    const paint = new THREE.MeshBasicMaterial({ color: GAME.dials.needle }), hub = new Shape();
+    hub.bar([[0, 0, 0, r * 0.1], [0, 0, 0.0016, r * 0.1]], 16, { capped: true });
+    for (const [name, way] of [['speed', 1], ['revs', -1]]) {
+      const dial = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ transparent: true }));
+      const hand = new THREE.Mesh(needle.geometry(), paint), cap = new THREE.Mesh(hub.geometry(), new THREE.MeshBasicMaterial({ color: '#101011' }));
+      hand.position.z = 0.001; cap.position.z = 0.0008;
+      dial.add(face, hand, cap);
+      dial.position.set((b.w + way * b.dialGap) * MM, y, z);
+      dial.rotation.y = Math.PI;                              // facing the driver
+      group.add(dial);
+      out[name] = { face, hand };
+    }
+    group.visible = false;
+    this.group.add(group);
+    out.group = group;
+    return out;
+  }
+
+  // Redraw the cabin dial faces, for km/h or mph.
+  setFaces(units) {
+    for (const name of ['speed', 'revs']) {
+      const { face } = this.dials[name], [canvas, g] = makeCanvas(GAME.cabin.dialPixels, GAME.cabin.dialPixels);
+      drawDial(g, canvas.width / 2, canvas.height / 2, canvas.width / 2, dialSpec(name, units));
+      face.material.map?.dispose();
+      face.material.map = new THREE.CanvasTexture(canvas);
+      face.material.map.colorSpace = THREE.SRGBColorSpace;
+      face.material.map.anisotropy = GAME.quality.anisotropy;
+      face.material.needsUpdate = true;
+    }
+  }
+
+  setPaint(hex) { this.materials.paint.color.set(hex); }
+
+  setInside(inside) {
+    const C = GAME.cabin, M = this.materials;
+    this.undersides.visible = this.dials.group.visible = inside;
+    M.glass.opacity = inside ? C.glassInside : CAR.materials.glass.alpha;
+    for (const name of C.brighten.split(' ')) M[name].envMapIntensity = GAME.reflections.strength * (inside ? C.lightInside : 1);
+  }
+
+  update(car, dt, sunAt) {
+    const at = this.at || (this.at = [0, 0, 0]);
+    car.origin(at);
+    this.group.position.fromArray(at);
+    this.group.quaternion.fromArray(car.turn);
+    car.wheels.forEach((w, i) => {
+      const view = this.wheels[i], show = clamp(w.travel, -w.settings.droop, w.settings.bump);
+      view.shown = view.shown === undefined ? show : ease(view.shown, show, 30, dt);
+      view.pivot.position.y = view.height + view.shown;
+      view.pivot.rotation.y = w.steer;
+      view.axle.rotation.x = w.angle % TAU;
+    });
+    this.steering.quaternion.copy(this.steeringRest).multiply(CarView.twist.setFromAxisAngle(CarView.up, car.steer * GAME.vehicle.steering.wheelTurns));
+    this.group.updateMatrixWorld(true);
+
+    const L = GAME.lamps, M = this.materials, braking = car.pedals.brake > 0.05 && car.controls.brake + car.controls.gas > 0.05;
+    this.brakeGlow = approach(this.brakeGlow, braking ? 1 : 0, dt * L.switchSpeed);
+    M.tailRed.emissiveIntensity = this.brakeGlow * L.brakePower + (this.lightsOn ? L.tailPower : 0);
+    M.tailWhite.emissiveIntensity = car.gear < 0 ? L.reversePower : 0;
+    M.headBulb.emissiveIntensity = this.lightsOn ? L.headPower : 0;
+    M.headBowl.emissiveIntensity = this.lightsOn ? L.bowlPower : 0;
+    this.sunOnCar.value = ease(this.sunOnCar.value, sunAt(at[0], at[2]), 18, dt);
+
+    this.sun.target.position.fromArray(at);
+    this.sun.position.fromArray(at).addScaledVector(SUN, GAME.light.carShadow.distance);
+    this.sun.updateMatrixWorld(); this.sun.target.updateMatrixWorld();
+  }
+
+  showDials(speed, rpm, units) {
+    this.dials.speed.hand.rotation.z = -dialAngle(dialSpec('speed', units), speed);
+    this.dials.revs.hand.rotation.z = -dialAngle(dialSpec('revs', units), rpm / 1000);
+  }
+}
+CarView.twist = new THREE.Quaternion();
+CarView.up = new THREE.Vector3(0, 1, 0);

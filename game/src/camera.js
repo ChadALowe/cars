@@ -1,0 +1,78 @@
+// Views of the car: behind it, over the bonnet, from the driver's seat, and a slow turn around it on the start screen.
+const VIEWS = ['chase', 'bonnet', 'cockpit'];
+
+class CarCamera {
+  constructor(camera, land) {
+    this.camera = camera; this.land = land; this.view = 'chase';
+    this.look = { yaw: 0, pitch: 0, held: false, idle: 0 };
+    this.way = 0; this.lift = 0; this.wide = 0; this.shake = 0; this.orbit = rad(GAME.camera.orbit.from); this.fresh = true;
+    this.shift = [0, 0]; this.head = [0, 0, 0];
+    this.eye = new THREE.Vector3(); this.aim = new THREE.Vector3(); this.turn = new THREE.Quaternion(); this.sway = new THREE.Quaternion(); this.angles = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.ground = { h: 0, nx: 0, ny: 1, nz: 0, kind: 0 };
+  }
+  next() { this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]; this.look.yaw = this.look.pitch = 0; return this.view; }
+  snap() { this.fresh = true; }
+  jolt(amount) { this.shake = Math.min(GAME.camera.shakeMost, this.shake + amount); }
+
+  // Dragging a finger or the mouse over the scene looks around.
+  drag(dx, dy) {
+    const C = GAME.camera;
+    this.look.yaw += dx * C.lookSpeed; this.look.pitch = clamp(this.look.pitch + dy * C.lookSpeed, -C.lookUp, C.lookDown);
+    this.look.idle = 0;
+  }
+
+  update(dt, car, driving, aspect) {
+    const C = GAME.camera, cam = this.camera, look = this.look, kmh = Math.abs(car.speed) * 3.6;
+    look.idle += dt;
+    if (driving && !look.held && look.idle > C.lookHold) { look.yaw = ease(wrapAngle(look.yaw), 0, C.lookReturn, dt); look.pitch = ease(look.pitch, 0, C.lookReturn, dt); }
+    let fov;
+    const origin = car.origin(this.spot || (this.spot = [0, 0, 0]));
+    if (!driving) {
+      const O = C.orbit;
+      if (!look.held) this.orbit += O.speed * dt;
+      const a = this.orbit + look.yaw + car.heading, up = clamp(O.pitch + look.pitch, 0.02, 1.2), far = O.distance * (aspect < 1 ? O.portrait : 1);
+      this.aim.set(origin[0], origin[1] + O.aim, origin[2]);
+      this.eye.set(Math.sin(a) * Math.cos(up) * far, Math.sin(up) * far, Math.cos(a) * Math.cos(up) * far).add(this.aim);
+      this.eye.y = Math.max(this.eye.y, this.land.at(this.eye.x, this.eye.z, this.ground).h + 0.35);
+      cam.position.copy(this.eye); cam.lookAt(this.aim);
+      fov = O.fov;
+      this.fresh = true;
+    } else if (this.view === 'chase') {
+      const V = C.chase, moving = Math.hypot(car.vel[0], car.vel[2]);
+      const drift = moving > 2 && car.speed > 0 ? wrapAngle(Math.atan2(car.vel[0], car.vel[2]) - car.heading) : 0, want = car.heading + clamp(drift, -1, 1) * V.followPath * smoothstep(2, 8, moving);
+      this.way = this.fresh ? want : this.way + wrapAngle(want - this.way) * (1 - Math.exp(-V.swing * dt));
+      this.lift = this.fresh ? origin[1] : ease(this.lift, origin[1], V.rise, dt);
+      this.wide = this.fresh ? 0 : ease(this.wide, clamp(car.accel[2], -8, 5), V.lag, dt);
+      this.fresh = false;
+      const a = this.way + look.yaw, up = V.pitch + look.pitch, far = (V.distance + this.wide * V.stretch + kmh * V.speedDistance) * (aspect < 1 ? V.portrait : 1);
+      this.aim.set(origin[0] + Math.sin(car.heading) * V.ahead, this.lift + V.aim, origin[2] + Math.cos(car.heading) * V.ahead);
+      this.eye.set(origin[0] - Math.sin(a) * Math.cos(up) * far, this.lift + V.aim + Math.sin(up) * far, origin[2] - Math.cos(a) * Math.cos(up) * far);
+      this.eye.y = Math.max(this.eye.y, this.land.at(this.eye.x, this.eye.z, this.ground).h + 0.5);
+      cam.position.copy(this.eye); cam.lookAt(this.aim);
+      fov = V.fov + V.speedFov * smoothstep(20, 190, kmh);
+    } else {
+      // fixed to the car; the driver's head leans a little against the forces
+      const V = C[this.view], H = this.head, base = this.view === 'cockpit' ? [CAR.interior.eye.w * MM, CAR.interior.eye.h * MM, (CAR.dimensions.wheelbase / 2 - CAR.interior.eye.s) * MM] : V.at;
+      for (let k = 0; k < 3; k++) H[k] = ease(H[k], clamp(car.accel[k] - (k === 1 ? 0 : 0), -9, 9) * V.lean[k], 9, dt);
+      const p = [base[0] - H[0], base[1] - H[1], base[2] - H[2]], x = car.axes;
+      cam.position.set(...[0, 1, 2].map(k => origin[k] + x[k] * p[0] + x[3 + k] * p[1] + x[6 + k] * p[2]));
+      this.angles.set(V.down + look.pitch, Math.PI - look.yaw + car.steer * V.intoBend, 0);
+      cam.quaternion.fromArray(car.turn).multiply(this.sway.setFromEuler(this.angles));
+      fov = V.fov + V.speedFov * smoothstep(20, 190, kmh);
+      this.fresh = true;
+    }
+    this.shake = ease(this.shake, 0, C.shakeFade, dt);
+    const rough = this.shake + (driving ? car.wheels.reduce((sum, w) => sum + (w.touching && w.kind === GRASS ? 1 : 0), 0) / 4 * clamp(kmh / 80, 0, 1) * C.grassShake : 0);
+    if (rough > 0.0005) { const t = clock.value; cam.position.x += Math.sin(t * 61) * rough * 0.05; cam.position.y += Math.sin(t * 73 + 1) * rough * 0.06; cam.rotateZ(Math.sin(t * 47 + 2) * rough * 0.01); }
+
+    // tall screens get a taller view instead of a sliver, and the picture moves clear of the controls
+    const widest = 2 * Math.atan(Math.tan(rad(fov) / 2) * C.squareAspect), tall = 2 * Math.atan(Math.tan(widest / 2) / aspect) * 180 / Math.PI;
+    cam.fov = Math.max(fov, Math.min(tall, C.tallest)); cam.aspect = aspect;
+    cam.near = driving && this.view === 'cockpit' ? C.nearInside : C.near; cam.far = C.far;
+    cam.updateProjectionMatrix();
+    cam.projectionMatrix.elements[8] = -this.shift[0];
+    cam.projectionMatrix.elements[9] = -this.shift[1];
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    cam.updateMatrixWorld();
+  }
+}
