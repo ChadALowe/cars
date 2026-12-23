@@ -144,6 +144,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .options input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 2px; }
 .sheet ul { padding-left: 18px; display: grid; gap: 6px; color: var(--soft); }
 .sheet dl { display: grid; gap: 7px; }
+#car-tip { color: var(--soft); text-wrap: pretty; }
+#car-tip:empty { display: none; }
 .sheet dl div { display: grid; grid-template-columns: 178px 1fr; gap: 12px; }
 .sheet dd { color: var(--soft); }
 kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padding: 5px 7px; margin-right: 4px; text-align: center; border-radius: 4px; background: #26282c; }
@@ -175,5 +177,11 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
 /* and a very small one has no room beside the map */
 @media (min-aspect-ratio: 1/1) and (max-height: 430px) and (max-width: 660px) {
   #game.with-touch #toast, #game.with-touch.with-gears #toast { top: calc(var(--above) + 88px); max-width: min(380px, calc(100% - 32px)); }
+}
+/* a short phone upright: leave more room for the car */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  #start .grille { gap: 12px; padding-bottom: 16px; }
+  #paints legend { display: none; }
+  #paints label { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }

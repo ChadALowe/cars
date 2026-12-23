@@ -135,15 +135,16 @@ class Backfire {
     const rgb = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
     // a teardrop: hot at the pipe (top of the picture), fading out at the tip
     const along = g.createLinearGradient(0, 0, 0, 128);
-    along.addColorStop(0, rgb(F.root, 1)); along.addColorStop(0.28, rgb(F.middle, 0.95)); along.addColorStop(0.7, rgb(F.tip, 0.6)); along.addColorStop(1, rgb(F.tip, 0));
-    g.filter = 'blur(4px)'; g.fillStyle = along;
+    [F.root, F.middle, F.tip].forEach((color, i) => along.addColorStop(F.at[i], rgb(color, F.solid[i])));
+    along.addColorStop(1, rgb(F.tip, 0));
+    g.filter = `blur(${F.soft}px)`; g.fillStyle = along;
     g.beginPath(); g.moveTo(22, 4); g.bezierCurveTo(4, 48, 14, 92, 32, 122); g.bezierCurveTo(50, 92, 60, 48, 42, 4); g.fill();
     const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
     this.flame = new THREE.Group();
     for (const turn of [0, Math.PI / 2]) {
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(F.width, F.length), material), spoke = new THREE.Group();
-      sheet.rotation.x = -Math.PI / 2; sheet.position.z = -F.length / 2;         // from the pipe backwards
+      sheet.rotation.x = Math.PI / 2; sheet.position.z = -F.length / 2;          // from the pipe backwards, the hot end first
       sheet.renderOrder = 13; spoke.rotation.z = turn; spoke.add(sheet); this.flame.add(spoke);
     }
     this.flame.visible = false;

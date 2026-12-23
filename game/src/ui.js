@@ -55,7 +55,7 @@ class Screens {
     if (this.game.dataset.car === name) return;
     const { words, paints } = CARS[name];
     this.game.dataset.car = name;
-    this.write('car-name', words.name); this.write('car-line', words.line);
+    this.write('car-name', words.name); this.write('car-line', words.line); this.write('car-tip', words.tip);
     for (const old of byId('paints').querySelectorAll('label')) old.remove();
     for (const [id, paint] of Object.entries(paints)) byId('paints').append(this.pick('paint', id, [['dot', '', paint.color], ['name', paint.name]]));
   }

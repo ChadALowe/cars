@@ -398,16 +398,16 @@ class Trim(Shared):
     # ---------------------------------------------------------------- badges
     def honda(self, name, put):
         """Rounded frame, wider at the top, with an H in it."""
-        top, bot, tall, rim, bar, gap, relief = (self.c.n("badges.h." + k) for k in ("top", "bottom", "height", "rim", "stroke", "gap", "relief"))
+        top, bot, tall, rim, bar, cross, gap, corner, inner, relief = (self.c.n("badges.h." + k) for k in ("top", "bottom", "height", "rim", "stroke", "crossbar", "gap", "corner", "innerCorner", "relief"))
         o = lambda d, r: round_corners([(-bot / 2 + d, -tall / 2 + d, r), (bot / 2 - d, -tall / 2 + d, r), (top / 2 - d, tall / 2 - d, r), (-top / 2 + d, tall / 2 - d, r)], r * 0.35)
-        A, B = o(0, rim * 2.4), o(rim, rim * 1.5)                                  # the same number of points in both
+        A, B = o(0, corner), o(rim, inner)                                         # the same number of points in both
         n = len(A)
         z = np.full(n, relief)
         V = np.vstack([np.c_[A, z * 0 - 2], np.c_[A, z], np.c_[B, z], np.c_[B, z * 0 - 2]])
         F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(3) for i in range(n)]
         self.sc.hard(name + "Frame", put(V), F, "chrome", "Badges", angle=35)
         x = lambda y: (bot + (top - bot) * (y / tall + 0.5)) / 2 - rim - gap      # outer edge of the H at height y
-        hi, mid = tall / 2 - rim - gap, bar * 0.42
+        hi, mid = tall / 2 - rim - gap, cross / 2
         half = [(x(-hi), -hi), (x(hi), hi), (x(hi) - bar, hi), (x(mid) - bar, mid)]
         low = [(x(-mid) - bar, -mid), (x(-hi) - bar, -hi)]
         H = np.array(half + [(-a, b) for a, b in half[::-1]] + [(-a, b) for a, b in low[::-1]] + low)

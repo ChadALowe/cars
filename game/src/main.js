@@ -71,7 +71,7 @@ async function start(saved) {
   async function changeCar(name) {
     ui.useCar(name);                                          // the words and colours change at once, the car a moment later
     await shown();
-    if (choices.get('car') === name) { useCar(name); changing = null; }      // else another one has been picked meanwhile
+    if (choices.get('car') === name) { useCar(name); layout(); changing = null; }      // else another one has been picked meanwhile
   }
 
   function putOnRoad(s) {
@@ -133,8 +133,12 @@ async function start(saved) {
   }
   function layout() {
     resize();
-    const tall = innerWidth < innerHeight, shift = GAME.camera.shift, driving = mode === 'drive' || mode === 'menu';
-    camera.shift = driving ? (!ui.touch ? shift.driveKeys : tall ? shift.driveTall : shift.driveWide) : tall ? shift.startTall : shift.startWide;
+    const tall = innerWidth < innerHeight, shift = GAME.camera.shift;
+    if (mode === 'drive' || mode === 'menu') camera.shift = !ui.touch ? shift.driveKeys : tall ? shift.driveTall : shift.driveWide;
+    else if (mode === 'start') {                              // the car stands where the title and the card leave room for it
+      const title = document.querySelector('#start header').getBoundingClientRect(), card = document.querySelector('#start .grille').getBoundingClientRect();
+      camera.shift = tall ? [0, 1 - 2 * lerp(title.bottom, card.top, shift.startDown) / innerHeight] : [card.right / innerWidth, shift.startUp];
+    }
     dials.resize(choices.get('units'));
   }
 

@@ -43,7 +43,7 @@ class Car {
     this.vel = [0, 0, 0]; this.spin = [0, 0, 0];
     this.turn = [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)];
     for (const w of this.wheels) { w.speed = 0; w.travel = 0; w.slide = 0; w.steer = 0; }
-    this.gear = 1; this.shifting = 0; this.sinceShift = 9; this.stopped = 0; this.steer = 0; this.speed = 0; this.sideSpeed = 0;
+    this.gear = 1; this.shifting = 0; this.sinceShift = 9; this.keen = 0; this.stopped = 0; this.steer = 0; this.speed = 0; this.sideSpeed = 0;
     this.engine.speed = this.setup.engine.idle / RPM; this.engine.wild = false;
     this.accel = [0, 0, 0]; this.bump = 0; this.pedals = { gas: 0, brake: 0, hand: 0 }; this.sinceHand = 9; this.flipped = 0;
     this.readAxes();
@@ -106,8 +106,11 @@ class Car {
       P.brake = backing ? gas : brake;
       if (!backing && this.shifting === 0) {
         const urge = Math.max(gas, brake * G.brakeUrge), rpm = Math.max(0, forward) / this.radius * this.ratio() * RPM;
-        const up = lerp(G.upEasy, G.upHard, urge), down = lerp(G.downEasy, G.downHard, urge), leaning = Math.abs(this.accel[0]) > G.holdInCorners;
-        if (this.sinceShift > G.shiftGap && this.gear < G.ratios.length && rpm > (leaning ? Math.max(up, G.upLeaning) : up)) this.shift(this.gear + 1);
+        // the gearbox is at once as keen as the pedals and calms down slowly, so a short lift of the gas doesn't bring a change up
+        this.keen = G.calmTime > 0 ? Math.max(urge, this.keen - dt / G.calmTime) : urge;
+        const up = lerp(G.upEasy, G.upHard, this.keen), down = lerp(G.downEasy, G.downHard, urge), leaning = Math.abs(this.accel[0]) > G.holdInCorners;
+        const reached = clamp(this.engine.speed * RPM, rpm, rpm * (1 + G.slipSeen));      // the wheels always slip a little when pulling hard
+        if (this.sinceShift > G.shiftGap && this.gear < G.ratios.length && reached > (leaning ? Math.max(up, G.upLeaning) : up)) this.shift(this.gear + 1);
         else if (this.sinceShift > G.shiftGap && this.gear > 1 && rpm < down) this.shift(this.gear - 1);
       }
     } else { P.gas = gas; P.brake = brake; }

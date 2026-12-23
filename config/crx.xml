@@ -10,11 +10,12 @@
   Outlines were traced from the drawing named in the README, heights checked against photographs.
 -->
 <car>
-  <!-- the name on the start screen, the short one on its buttons, and the line under it -->
+  <!-- the name on the start screen, the short one on its buttons, the line under the name, and a tip for the notes on driving (may be empty) -->
   <words>
     <name>Honda CR-X</name>
     <short>CR-X</short>
     <line>1.6 VTEC, 1990. Lowered, caged and happy at 8,000 rpm.</line>
+    <tip>Keep the CR-X above 5,500 rpm: there the engine switches to a wilder camshaft and pulls harder, and the VTEC light in the rev counter comes on.</tip>
   </words>
   <!-- the files in model/ that the Blender build saves and the game uses -->
   <model>honda-crx</model>
@@ -254,8 +255,9 @@
   <skirt><profile>-3,395 6,391 9,384 10,352 13,322 20,296 30,276 34,262 32,250 20,243 -60,243</profile><gap>5</gap></skirt>
 
   <badges>
-    <!-- the maker's sign: top width, bottom width, height, widths of its frame and of the strokes of the H, gap between them -->
-    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>9</stroke><gap>1.8</gap><relief>5</relief></h>
+    <!-- the maker's sign: top width, bottom width, height, widths of its frame, of the strokes of the H and of its crossbar, gap between them,
+         radius of the frame's corners outside and inside -->
+    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>9</stroke><crossbar>7.56</crossbar><gap>1.8</gap><corner>10.8</corner><innerCorner>6.75</innerCorner><relief>5</relief></h>
     <frontAt>626</frontAt>
     <rearAt>852</rearAt>
     <crx><text>CRX</text><w>0</w><h>727</h><width>198</width><height>37</height><relief>3</relief><slant>0.18</slant></crx>
@@ -492,9 +494,11 @@
       <shiftTime>0.15</shiftTime>
       <shiftGap>0.6</shiftGap>
       <!-- automatic changes, in rpm: gentle driving to flat out -->
-      <upEasy>3000</upEasy><upHard>7950</upHard>
+      <upEasy>3000</upEasy><upHard>8100</upHard>
       <downEasy>1500</downEasy><downHard>4600</downHard>
       <upLeaning>7800</upLeaning>
+      <!-- seconds the automatic takes to calm down after the gas is let go (0 = at once), and the share of wheel slip it allows for when changing up -->
+      <calmTime>2.6</calmTime><slipSeen>0.06</slipSeen>
       <!-- no upshift while cornering harder than this, m/s2 -->
       <holdInCorners>5</holdInCorners>
       <brakeUrge>0.6</brakeUrge>

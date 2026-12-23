@@ -10,11 +10,12 @@
   Outlines were traced from reference/golf-gti-1990-drawing.png and scaled to its labelled dimensions.
 -->
 <car>
-  <!-- the name on the start screen, the short one on its buttons, and the line under it -->
+  <!-- the name on the start screen, the short one on its buttons, the line under the name, and a tip for the notes on driving (may be empty) -->
   <words>
     <name>Golf GTI</name>
     <short>Golf GTI</short>
     <line>Three doors, 1990. Four kilometres of country road.</line>
+    <tip></tip>
   </words>
   <!-- the files in model/ that the Blender build saves and the game uses -->
   <model>golf-gti-mk2</model>
@@ -481,6 +482,8 @@
       <upEasy>2700</upEasy><upHard>6250</upHard>
       <downEasy>1350</downEasy><downHard>3400</downHard>
       <upLeaning>6100</upLeaning>
+      <!-- seconds the automatic takes to calm down after the gas is let go (0 = at once), and the share of wheel slip it allows for when changing up -->
+      <calmTime>0</calmTime><slipSeen>0</slipSeen>
       <!-- no upshift while cornering harder than this, m/s2 -->
       <holdInCorners>4.6</holdInCorners>
       <brakeUrge>0.55</brakeUrge>

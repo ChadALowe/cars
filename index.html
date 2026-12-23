@@ -155,6 +155,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .options input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 2px; }
 .sheet ul { padding-left: 18px; display: grid; gap: 6px; color: var(--soft); }
 .sheet dl { display: grid; gap: 7px; }
+#car-tip { color: var(--soft); text-wrap: pretty; }
+#car-tip:empty { display: none; }
 .sheet dl div { display: grid; grid-template-columns: 178px 1fr; gap: 12px; }
 .sheet dd { color: var(--soft); }
 kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padding: 5px 7px; margin-right: 4px; text-align: center; border-radius: 4px; background: #26282c; }
@@ -186,6 +188,12 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
 /* and a very small one has no room beside the map */
 @media (min-aspect-ratio: 1/1) and (max-height: 430px) and (max-width: 660px) {
   #game.with-touch #toast, #game.with-touch.with-gears #toast { top: calc(var(--above) + 88px); max-width: min(380px, calc(100% - 32px)); }
+}
+/* a short phone upright: leave more room for the car */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  #start .grille { gap: 12px; padding-bottom: 16px; }
+  #paints legend { display: none; }
+  #paints label { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 </style>
@@ -319,6 +327,7 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
         <div><dt><kbd>H</kbd><kbd>L</kbd></dt><dd>Horn and headlights</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
       </dl>
+      <p id="car-tip"></p>
     </div>
   </section>
 
@@ -765,6 +774,8 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
     <sound>on</sound>
     <lights>off</lights>
   </choices>
+  <!-- the name the browser keeps the choices under, and the car that paints and best laps from before there were two cars belong to -->
+  <storage><name>golf-gti-drive</name><firstCar>golf</firstCar></storage>
 
   <lamps>
     <tail>#ff1a0c</tail><reverse>#fff1d6</reverse><head>#fff0cf</head>
@@ -827,6 +838,8 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   <flame>
     <length>0.34</length><width>0.15</width><vary>0.55 1.15</vary><time>0.075</time>
     <root>#bcd4ff</root><middle>#ffc25a</middle><tip>#ff5a14</tip>
+    <!-- for these three colours: where along the flame each one is (0 = at the pipe, 1 = the very end) and how solid; and how soft its edge is -->
+    <at>0 0.28 0.7</at><solid>1 0.95 0.6</solid><soft>4</soft>
     <!-- the engine counts as pulling above the first share of full throttle, and the gas as closed below the second -->
     <pulling>0.7</pulling><closed>0.25</closed>
     <!-- how strong each pop is, at random between these -->
@@ -862,7 +875,8 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
     <shakePace>61 73 47</shakePace><shakeSize>0.05 0.06 0.01</shakeSize>
     <!-- how far the picture moves aside for the buttons: right, up, as a share of half the screen -->
     <shift>
-      <startTall>0 0.06</startTall><startWide>0.36 0</startWide>
+      <!-- on the start screen the car stands beside the card, or on a tall screen this far down between title and card (0 to 1) -->
+      <startUp>0</startUp><startDown>0.62</startDown>
       <driveTall>0 0.3</driveTall><driveWide>0 0.24</driveWide><driveKeys>0 0.02</driveKeys>
     </shift>
   </camera>
@@ -951,11 +965,12 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   Outlines were traced from reference/golf-gti-1990-drawing.png and scaled to its labelled dimensions.
 -->
 <car>
-  <!-- the name on the start screen, the short one on its buttons, and the line under it -->
+  <!-- the name on the start screen, the short one on its buttons, the line under the name, and a tip for the notes on driving (may be empty) -->
   <words>
     <name>Golf GTI</name>
     <short>Golf GTI</short>
     <line>Three doors, 1990. Four kilometres of country road.</line>
+    <tip></tip>
   </words>
   <!-- the files in model/ that the Blender build saves and the game uses -->
   <model>golf-gti-mk2</model>
@@ -1422,6 +1437,8 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
       <upEasy>2700</upEasy><upHard>6250</upHard>
       <downEasy>1350</downEasy><downHard>3400</downHard>
       <upLeaning>6100</upLeaning>
+      <!-- seconds the automatic takes to calm down after the gas is let go (0 = at once), and the share of wheel slip it allows for when changing up -->
+      <calmTime>0</calmTime><slipSeen>0</slipSeen>
       <!-- no upshift while cornering harder than this, m/s2 -->
       <holdInCorners>4.6</holdInCorners>
       <brakeUrge>0.55</brakeUrge>
@@ -1545,11 +1562,12 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   Outlines were traced from the drawing named in the README, heights checked against photographs.
 -->
 <car>
-  <!-- the name on the start screen, the short one on its buttons, and the line under it -->
+  <!-- the name on the start screen, the short one on its buttons, the line under the name, and a tip for the notes on driving (may be empty) -->
   <words>
     <name>Honda CR-X</name>
     <short>CR-X</short>
     <line>1.6 VTEC, 1990. Lowered, caged and happy at 8,000 rpm.</line>
+    <tip>Keep the CR-X above 5,500 rpm: there the engine switches to a wilder camshaft and pulls harder, and the VTEC light in the rev counter comes on.</tip>
   </words>
   <!-- the files in model/ that the Blender build saves and the game uses -->
   <model>honda-crx</model>
@@ -1789,8 +1807,9 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   <skirt><profile>-3,395 6,391 9,384 10,352 13,322 20,296 30,276 34,262 32,250 20,243 -60,243</profile><gap>5</gap></skirt>
 
   <badges>
-    <!-- the maker's sign: top width, bottom width, height, widths of its frame and of the strokes of the H, gap between them -->
-    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>9</stroke><gap>1.8</gap><relief>5</relief></h>
+    <!-- the maker's sign: top width, bottom width, height, widths of its frame, of the strokes of the H and of its crossbar, gap between them,
+         radius of the frame's corners outside and inside -->
+    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>9</stroke><crossbar>7.56</crossbar><gap>1.8</gap><corner>10.8</corner><innerCorner>6.75</innerCorner><relief>5</relief></h>
     <frontAt>626</frontAt>
     <rearAt>852</rearAt>
     <crx><text>CRX</text><w>0</w><h>727</h><width>198</width><height>37</height><relief>3</relief><slant>0.18</slant></crx>
@@ -2027,9 +2046,11 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
       <shiftTime>0.15</shiftTime>
       <shiftGap>0.6</shiftGap>
       <!-- automatic changes, in rpm: gentle driving to flat out -->
-      <upEasy>3000</upEasy><upHard>7950</upHard>
+      <upEasy>3000</upEasy><upHard>8100</upHard>
       <downEasy>1500</downEasy><downHard>4600</downHard>
       <upLeaning>7800</upLeaning>
+      <!-- seconds the automatic takes to calm down after the gas is let go (0 = at once), and the share of wheel slip it allows for when changing up -->
+      <calmTime>2.6</calmTime><slipSeen>0.06</slipSeen>
       <!-- no upshift while cornering harder than this, m/s2 -->
       <holdInCorners>5</holdInCorners>
       <brakeUrge>0.6</brakeUrge>
@@ -8187,7 +8208,7 @@ class Car {
     this.vel = [0, 0, 0]; this.spin = [0, 0, 0];
     this.turn = [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)];
     for (const w of this.wheels) { w.speed = 0; w.travel = 0; w.slide = 0; w.steer = 0; }
-    this.gear = 1; this.shifting = 0; this.sinceShift = 9; this.stopped = 0; this.steer = 0; this.speed = 0; this.sideSpeed = 0;
+    this.gear = 1; this.shifting = 0; this.sinceShift = 9; this.keen = 0; this.stopped = 0; this.steer = 0; this.speed = 0; this.sideSpeed = 0;
     this.engine.speed = this.setup.engine.idle / RPM; this.engine.wild = false;
     this.accel = [0, 0, 0]; this.bump = 0; this.pedals = { gas: 0, brake: 0, hand: 0 }; this.sinceHand = 9; this.flipped = 0;
     this.readAxes();
@@ -8250,8 +8271,11 @@ class Car {
       P.brake = backing ? gas : brake;
       if (!backing && this.shifting === 0) {
         const urge = Math.max(gas, brake * G.brakeUrge), rpm = Math.max(0, forward) / this.radius * this.ratio() * RPM;
-        const up = lerp(G.upEasy, G.upHard, urge), down = lerp(G.downEasy, G.downHard, urge), leaning = Math.abs(this.accel[0]) > G.holdInCorners;
-        if (this.sinceShift > G.shiftGap && this.gear < G.ratios.length && rpm > (leaning ? Math.max(up, G.upLeaning) : up)) this.shift(this.gear + 1);
+        // the gearbox is at once as keen as the pedals and calms down slowly, so a short lift of the gas doesn't bring a change up
+        this.keen = G.calmTime > 0 ? Math.max(urge, this.keen - dt / G.calmTime) : urge;
+        const up = lerp(G.upEasy, G.upHard, this.keen), down = lerp(G.downEasy, G.downHard, urge), leaning = Math.abs(this.accel[0]) > G.holdInCorners;
+        const reached = clamp(this.engine.speed * RPM, rpm, rpm * (1 + G.slipSeen));      // the wheels always slip a little when pulling hard
+        if (this.sinceShift > G.shiftGap && this.gear < G.ratios.length && reached > (leaning ? Math.max(up, G.upLeaning) : up)) this.shift(this.gear + 1);
         else if (this.sinceShift > G.shiftGap && this.gear > 1 && rpm < down) this.shift(this.gear - 1);
       }
     } else { P.gas = gas; P.brake = brake; }
@@ -8913,15 +8937,16 @@ class Backfire {
     const rgb = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
     // a teardrop: hot at the pipe (top of the picture), fading out at the tip
     const along = g.createLinearGradient(0, 0, 0, 128);
-    along.addColorStop(0, rgb(F.root, 1)); along.addColorStop(0.28, rgb(F.middle, 0.95)); along.addColorStop(0.7, rgb(F.tip, 0.6)); along.addColorStop(1, rgb(F.tip, 0));
-    g.filter = 'blur(4px)'; g.fillStyle = along;
+    [F.root, F.middle, F.tip].forEach((color, i) => along.addColorStop(F.at[i], rgb(color, F.solid[i])));
+    along.addColorStop(1, rgb(F.tip, 0));
+    g.filter = `blur(${F.soft}px)`; g.fillStyle = along;
     g.beginPath(); g.moveTo(22, 4); g.bezierCurveTo(4, 48, 14, 92, 32, 122); g.bezierCurveTo(50, 92, 60, 48, 42, 4); g.fill();
     const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
     this.flame = new THREE.Group();
     for (const turn of [0, Math.PI / 2]) {
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(F.width, F.length), material), spoke = new THREE.Group();
-      sheet.rotation.x = -Math.PI / 2; sheet.position.z = -F.length / 2;         // from the pipe backwards
+      sheet.rotation.x = Math.PI / 2; sheet.position.z = -F.length / 2;          // from the pipe backwards, the hot end first
       sheet.renderOrder = 13; spoke.rotation.z = turn; spoke.add(sheet); this.flame.add(spoke);
     }
     this.flame.visible = false;
@@ -9106,23 +9131,31 @@ class Sound {
 
   // Four pulses for every two turns of the crank. Each sets the exhaust ringing at a few fixed pitches.
   engineLoop(E, voice, rpm) {
-    const rate = this.context.sampleRate, turns = E.cycles, long = Math.round(turns * 120 / rpm * rate), buffer = this.context.createBuffer(1, long, rate), out = buffer.getChannelData(0);
+    const rate = this.context.sampleRate, turns = E.cycles, long = Math.round(turns * 120 / rpm * rate), buffer = this.context.createBuffer(1, long, rate), sum = new Float64Array(long);
     const rand = randomFrom(Math.round(rpm)), cylinders = E.cylinders, gap = long / (turns * 4);
     for (let k = 0; k < turns * 4; k++) {
       const at = Math.round((k + rand.range(-E.unsteady, E.unsteady)) * gap), size = cylinders[k % 4] * rand.range(1 - E.rough, 1 + E.rough);
       for (const [pitch, ring, level] of voice.rings) {
-        const n = Math.min(Math.round(ring * 6 * rate), long), step = TAU * pitch * rand.range(1 - E.detune, 1 + E.detune) / rate, fade = Math.exp(-1 / (ring * rate));
-        for (let i = 0, a = size * level; i < n; i++, a *= fade) out[(at + i + long) % long] += Math.sin(i * step) * a * Math.min(1, i / (E.attack * rate));
+        const n = Math.min(Math.round(ring * 6 * rate), long), step = TAU * pitch * rand.range(1 - E.detune, 1 + E.detune) / rate, fade = Math.exp(-1 / (ring * rate)), swell = E.attack * rate;
+        // a sine wave that dies away; each sample follows from the two before it, which is much quicker than working out sines
+        const keep = 2 * fade * Math.cos(step), drop = fade * fade;
+        for (let i = 1, j = (at + 1 + long) % long, wave = size * level * fade * Math.sin(step), last = 0; i < n; i++) {
+          sum[j] += i < swell ? wave * i / swell : wave;
+          const next = keep * wave - drop * last;
+          last = wave; wave = next;
+          if (++j === long) j = 0;
+        }
       }
       const n = Math.round(E.puff * 5 * rate), fade = Math.exp(-1 / (E.puff * rate));
-      for (let i = 0, a = size * voice.puffLevel; i < n; i++, a *= fade) out[(at + i + long) % long] += (rand() * 2 - 1) * a;
+      for (let i = 0, a = size * voice.puffLevel; i < n; i++, a *= fade) sum[(at + i + long) % long] += (rand() * 2 - 1) * a;
     }
     // squash the peaks a little: that adds the overtones a small speaker can play
-    const level = () => { let power = 0; for (let i = 0; i < long; i++) power += out[i] * out[i]; return Math.sqrt(power / long); };
+    const level = () => { let power = 0; for (let i = 0; i < long; i++) power += sum[i] * sum[i]; return Math.sqrt(power / long); };
     const push = voice.rasp / level();
-    for (let i = 0; i < long; i++) out[i] = Math.tanh(out[i] * push);
+    for (let i = 0; i < long; i++) sum[i] = Math.tanh(sum[i] * push);
     const scale = voice.loudness / level();
-    for (let i = 0; i < long; i++) out[i] *= scale;
+    for (let i = 0; i < long; i++) sum[i] *= scale;
+    buffer.copyToChannel(Float32Array.from(sum), 0);
     return buffer;
   }
 
@@ -9353,12 +9386,12 @@ class Choices {
     this.paints = {}; this.bests = {};
     for (const [name, spec] of Object.entries(CARS)) { this.paints[name] = Object.keys(spec.paints)[0]; this.bests[name] = 0; }
     let kept = {};
-    try { kept = JSON.parse(localStorage.getItem(Choices.key)) || {}; } catch { /* private window or blocked storage: start fresh */ }
+    try { kept = JSON.parse(localStorage.getItem(GAME.storage.name)) || {}; } catch { /* private window or blocked storage: start fresh */ }
     for (const from of [kept, saved || {}]) {
       for (const name of Object.keys(this.values)) if (typeof from[name] === 'string') this.values[name] = from[name];
       for (const name of Object.keys(CARS)) {
         // before there was a second car, one paint and one best lap were kept, both the Golf's
-        const first = name === Choices.firstCar, paint = from.paints ? from.paints[name] : first && from.paint, best = from.bests ? from.bests[name] : first && from.best;
+        const first = name === GAME.storage.firstCar, paint = from.paints ? from.paints[name] : first && from.paint, best = from.bests ? from.bests[name] : first && from.best;
         if (Object.hasOwn(CARS[name].paints, paint)) this.paints[name] = paint;
         if (Number.isFinite(best) && best > 0) this.bests[name] = best;
       }
@@ -9374,11 +9407,9 @@ class Choices {
   get best() { return this.bests[this.values.car]; }
   set best(time) { this.bests[this.values.car] = time; }
   tell(name) { for (const listener of this.listeners) listener(name, this.get(name)); }
-  keep() { try { localStorage.setItem(Choices.key, JSON.stringify(this.all)); } catch { /* fine, it just isn't remembered */ } }
+  keep() { try { localStorage.setItem(GAME.storage.name, JSON.stringify(this.all)); } catch { /* fine, it just isn't remembered */ } }
   get all() { return { ...this.values, paints: this.paints, bests: this.bests }; }
 }
-Choices.key = 'golf-gti-drive';
-Choices.firstCar = 'golf';
 
 // The screens around the picture: loading, start, driving and the menu.
 const byId = id => document.getElementById(id);
@@ -9437,7 +9468,7 @@ class Screens {
     if (this.game.dataset.car === name) return;
     const { words, paints } = CARS[name];
     this.game.dataset.car = name;
-    this.write('car-name', words.name); this.write('car-line', words.line);
+    this.write('car-name', words.name); this.write('car-line', words.line); this.write('car-tip', words.tip);
     for (const old of byId('paints').querySelectorAll('label')) old.remove();
     for (const [id, paint] of Object.entries(paints)) byId('paints').append(this.pick('paint', id, [['dot', '', paint.color], ['name', paint.name]]));
   }
@@ -9569,7 +9600,7 @@ async function start(saved) {
   async function changeCar(name) {
     ui.useCar(name);                                          // the words and colours change at once, the car a moment later
     await shown();
-    if (choices.get('car') === name) { useCar(name); changing = null; }      // else another one has been picked meanwhile
+    if (choices.get('car') === name) { useCar(name); layout(); changing = null; }      // else another one has been picked meanwhile
   }
 
   function putOnRoad(s) {
@@ -9631,8 +9662,12 @@ async function start(saved) {
   }
   function layout() {
     resize();
-    const tall = innerWidth < innerHeight, shift = GAME.camera.shift, driving = mode === 'drive' || mode === 'menu';
-    camera.shift = driving ? (!ui.touch ? shift.driveKeys : tall ? shift.driveTall : shift.driveWide) : tall ? shift.startTall : shift.startWide;
+    const tall = innerWidth < innerHeight, shift = GAME.camera.shift;
+    if (mode === 'drive' || mode === 'menu') camera.shift = !ui.touch ? shift.driveKeys : tall ? shift.driveTall : shift.driveWide;
+    else if (mode === 'start') {                              // the car stands where the title and the card leave room for it
+      const title = document.querySelector('#start header').getBoundingClientRect(), card = document.querySelector('#start .grille').getBoundingClientRect();
+      camera.shift = tall ? [0, 1 - 2 * lerp(title.bottom, card.top, shift.startDown) / innerHeight] : [card.right / innerWidth, shift.startUp];
+    }
     dials.resize(choices.get('units'));
   }
 

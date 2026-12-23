@@ -65,23 +65,31 @@ class Sound {
 
   // Four pulses for every two turns of the crank. Each sets the exhaust ringing at a few fixed pitches.
   engineLoop(E, voice, rpm) {
-    const rate = this.context.sampleRate, turns = E.cycles, long = Math.round(turns * 120 / rpm * rate), buffer = this.context.createBuffer(1, long, rate), out = buffer.getChannelData(0);
+    const rate = this.context.sampleRate, turns = E.cycles, long = Math.round(turns * 120 / rpm * rate), buffer = this.context.createBuffer(1, long, rate), sum = new Float64Array(long);
     const rand = randomFrom(Math.round(rpm)), cylinders = E.cylinders, gap = long / (turns * 4);
     for (let k = 0; k < turns * 4; k++) {
       const at = Math.round((k + rand.range(-E.unsteady, E.unsteady)) * gap), size = cylinders[k % 4] * rand.range(1 - E.rough, 1 + E.rough);
       for (const [pitch, ring, level] of voice.rings) {
-        const n = Math.min(Math.round(ring * 6 * rate), long), step = TAU * pitch * rand.range(1 - E.detune, 1 + E.detune) / rate, fade = Math.exp(-1 / (ring * rate));
-        for (let i = 0, a = size * level; i < n; i++, a *= fade) out[(at + i + long) % long] += Math.sin(i * step) * a * Math.min(1, i / (E.attack * rate));
+        const n = Math.min(Math.round(ring * 6 * rate), long), step = TAU * pitch * rand.range(1 - E.detune, 1 + E.detune) / rate, fade = Math.exp(-1 / (ring * rate)), swell = E.attack * rate;
+        // a sine wave that dies away; each sample follows from the two before it, which is much quicker than working out sines
+        const keep = 2 * fade * Math.cos(step), drop = fade * fade;
+        for (let i = 1, j = (at + 1 + long) % long, wave = size * level * fade * Math.sin(step), last = 0; i < n; i++) {
+          sum[j] += i < swell ? wave * i / swell : wave;
+          const next = keep * wave - drop * last;
+          last = wave; wave = next;
+          if (++j === long) j = 0;
+        }
       }
       const n = Math.round(E.puff * 5 * rate), fade = Math.exp(-1 / (E.puff * rate));
-      for (let i = 0, a = size * voice.puffLevel; i < n; i++, a *= fade) out[(at + i + long) % long] += (rand() * 2 - 1) * a;
+      for (let i = 0, a = size * voice.puffLevel; i < n; i++, a *= fade) sum[(at + i + long) % long] += (rand() * 2 - 1) * a;
     }
     // squash the peaks a little: that adds the overtones a small speaker can play
-    const level = () => { let power = 0; for (let i = 0; i < long; i++) power += out[i] * out[i]; return Math.sqrt(power / long); };
+    const level = () => { let power = 0; for (let i = 0; i < long; i++) power += sum[i] * sum[i]; return Math.sqrt(power / long); };
     const push = voice.rasp / level();
-    for (let i = 0; i < long; i++) out[i] = Math.tanh(out[i] * push);
+    for (let i = 0; i < long; i++) sum[i] = Math.tanh(sum[i] * push);
     const scale = voice.loudness / level();
-    for (let i = 0; i < long; i++) out[i] *= scale;
+    for (let i = 0; i < long; i++) sum[i] *= scale;
+    buffer.copyToChannel(Float32Array.from(sum), 0);
     return buffer;
   }
 

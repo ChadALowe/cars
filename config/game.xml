@@ -438,6 +438,8 @@
     <sound>on</sound>
     <lights>off</lights>
   </choices>
+  <!-- the name the browser keeps the choices under, and the car that paints and best laps from before there were two cars belong to -->
+  <storage><name>golf-gti-drive</name><firstCar>golf</firstCar></storage>
 
   <lamps>
     <tail>#ff1a0c</tail><reverse>#fff1d6</reverse><head>#fff0cf</head>
@@ -500,6 +502,8 @@
   <flame>
     <length>0.34</length><width>0.15</width><vary>0.55 1.15</vary><time>0.075</time>
     <root>#bcd4ff</root><middle>#ffc25a</middle><tip>#ff5a14</tip>
+    <!-- for these three colours: where along the flame each one is (0 = at the pipe, 1 = the very end) and how solid; and how soft its edge is -->
+    <at>0 0.28 0.7</at><solid>1 0.95 0.6</solid><soft>4</soft>
     <!-- the engine counts as pulling above the first share of full throttle, and the gas as closed below the second -->
     <pulling>0.7</pulling><closed>0.25</closed>
     <!-- how strong each pop is, at random between these -->
@@ -535,7 +539,8 @@
     <shakePace>61 73 47</shakePace><shakeSize>0.05 0.06 0.01</shakeSize>
     <!-- how far the picture moves aside for the buttons: right, up, as a share of half the screen -->
     <shift>
-      <startTall>0 0.06</startTall><startWide>0.36 0</startWide>
+      <!-- on the start screen the car stands beside the card, or on a tall screen this far down between title and card (0 to 1) -->
+      <startUp>0</startUp><startDown>0.62</startDown>
       <driveTall>0 0.3</driveTall><driveWide>0 0.24</driveWide><driveKeys>0 0.02</driveKeys>
     </shift>
   </camera>

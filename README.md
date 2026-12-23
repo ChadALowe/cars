@@ -1,9 +1,10 @@
-# Golf GTI drive
+# Golf GTI and CR-X drive
 
-A 1990 Volkswagen Golf GTI (Mk2, three doors) modelled in Blender from a scale drawing, and a driving game to take it out in.
-It is separate from Frontline and shares no files with it.
+Two hot hatches of 1990 modelled in Blender from scale drawings, a Volkswagen Golf GTI (Mk2, three doors) and a street-tuned
+Honda CR-X with a VTEC engine, and a driving game to take them out in. It is separate from Frontline and shares no files with it.
 
 **Play:** open `index.html` in a browser, on a phone or a computer. It is one file and works offline.
+Pick the car and its paint on the start screen. While driving, the pause button has "Change car".
 
 ## Driving
 
@@ -22,48 +23,73 @@ It is separate from Frontline and shares no files with it.
 
 Drag on the scenery to look around. The road is a 4 km loop; a lap counts when you have driven all of it.
 Settings has manual gears, arrows instead of the wheel, km/h or mph, driving aids, headlights and sound.
+Each car keeps its own paint and best lap.
+
+The two feel different. The Golf pulls from low revs and is done at 6,500 rpm. The CR-X is lower and stiffer, leans less and holds more in a bend
+(0.99 against 0.89 g). Above 5,500 rpm its engine changes to a second camshaft: more pull, another sound, and the VTEC light in the
+rev counter. Lift off up there and the exhaust pops.
 
 ## What is where
 
 | | |
 |---|---|
-| `reference/` | The drawing the car was measured from |
-| `config/car.xml` | Every dimension of the car, its colours and materials |
-| `config/game.xml` | Everything in the game: engine, tyres, road, scenery, controls, sound, messages |
-| `blender/` | Python that builds the car in Blender from `car.xml` |
-| `model/golf-gti-mk2.blend` | The car, with studio lights, four cameras and the drawing as (hidden) reference planes |
-| `model/golf-gti-mk2.glb` | The same car for the game or any other 3D program |
+| `config/golf.xml`, `config/crx.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
+| `config/game.xml` | What both share: road, scenery, camera, controls, messages, and the list of cars |
+| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X |
+| `model/*.blend` | The cars, with studio lights and four cameras; the Golf's also has its drawing as (hidden) reference planes |
+| `model/*.glb` | The same cars for the game or any other 3D program |
+| `reference/` | The drawing the Golf was measured from |
 | `game/src/` | The game's source: plain JavaScript, HTML and CSS |
 | `game/vendor/` | three.js r186 |
 | `build.py` | Packs all of it into `index.html` |
 
-The car's measurements and the game's settings are keys in the two XML files, not numbers in the code, and a missing key stops with an error that names it.
+The cars' measurements and the game's settings are keys in the XML files, not numbers in the code, and a missing key stops with an error that names it.
 What the code still holds is maths and drawing: the outline of a leaf or a timbered wall, the cross-sections of seals and cabin trim.
 
 ## Changing it
 
-After a change in `config/game.xml` or `game/src/`:
+After a change in `config/game.xml`, in the second half of a car's file (from `drive` on) or in `game/src/`:
 
     python3 golf/build.py
 
-After a change in `config/car.xml`, build the car first. This needs Blender 5.2, either as a Python module
-(`pip install bpy` with Python 3.13, which is how it was built) or the program itself (the second line, not tried yet):
+After a change in the first half of a car's file, build that car first. This needs Blender 5.2, either as a Python module
+(`pip install bpy` with Python 3.13, which is how they were built) or the program itself (the last line, not tried yet):
 
     python golf/blender/build_golf.py
-    blender -b -P golf/blender/build_golf.py
+    python golf/blender/build_crx.py
+    blender -b -P golf/blender/build_crx.py
 
-You can also edit the `.blend` by hand and export it over `golf-gti-mk2.glb`: one mesh called Body, four Wheel meshes and the steering wheel,
+You can also edit a `.blend` by hand and export it over its `.glb`: one mesh called Body, four Wheel meshes and the steering wheel,
 with the shading in the AO colour attribute.
+
+For a third car, add its XML file and its `.glb`, and put its name in the `cars` key of `config/game.xml`. Its start card and touch wheel
+look like the Golf's until `game/src/style.css` says otherwise.
 
 `game/vendor/three-entry.js` lists the parts of three.js that are used. To rebuild the bundle after adding one, in that folder:
 
     npm install --no-save three@0.186.1 esbuild
     npx esbuild three-entry.js --bundle --minify --format=iife --global-name=THREE --outfile=three.min.js
 
-## How close it is
+## How close they are
+
+**Golf GTI**
 
 - Length 3985, width 1670, height 1415 and wheelbase 2476 mm, and the track widths, are within 1 mm of the drawing.
 - 0 to 100 km/h in 9.7 s and 191 km/h flat out, as [published for the 112 hp 8-valve GTI](https://www.auto-data.net/en/volkswagen-golf-ii-3-door-1.8-gti-8v-112hp-43569).
 - The engine's torque curve, gear ratios, springs and tyres are plausible values, not factory data.
 - The paints are named after Volkswagen colours and matched by eye.
-- The cabin is not on the drawing, so it is simplified.
+
+**Honda CR-X**
+
+- It is the second generation with the 1.6 litre VTEC engine, sold from 1989 to 1991 and in Europe also called Civic CRX.
+- Length 3800, width 1675, height 1270 and wheelbase 2300 mm, and the gear ratios, are [listed for the Japanese EF8](https://carfromjapan.com/specifications/honda/cr-x/5817108a2afaa2c4b2871c4d).
+  [European figures](https://www.auto-data.net/en/honda-crx-ii-ed-ee-1.6-i-16v-vtec-150hp-12377) give 3815 mm.
+- The outlines were traced from [this drawing](https://getoutlines.com/blueprints/26038/1990-honda-crx-mk.2-tag-blueprints) (Creative Commons, not included here);
+  heights were checked against photographs, since the drawing's front and rear views don't quite agree with them.
+- The tuning is made up: 50 mm lower, bronze six-spoke wheels, front splitter, dark bonnet, half cage, bucket seats and about 175 hp instead of 150.
+- 0 to 100 km/h in 7.2 s and 232 km/h flat out. Published for the standard car: 7.2 s and 222 km/h.
+- The engine cuts out at 8,250 rpm; the published limit is 8,200. Sources disagree on where the second camshaft comes in, from 5,200 to 5,600 rpm; here it is 5,500
+  ([Wikipedia](https://en.wikipedia.org/wiki/Honda_B_engine), [Low Offset](https://low-offset.com/honda/b16-engine)).
+- Torque curve, springs, tyres and the sound are plausible values, not factory data or recordings.
+
+Neither cabin is on the drawings, so both are simplified.
