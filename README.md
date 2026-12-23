@@ -1,7 +1,7 @@
-# Golf GTI and CR-X drive
+# Golf GTI, CR-X and Supra drive
 
-Two hot hatches of 1990 modelled in Blender from scale drawings, a Volkswagen Golf GTI (Mk2, three doors) and a street-tuned
-Honda CR-X with a VTEC engine, and a driving game to take them out in.
+Three cars modelled in Blender from scale drawings, and a driving game to take them out in: a Volkswagen Golf GTI (Mk2, three doors, 1990),
+a street-tuned Honda CR-X with a VTEC engine (1990) and a tuned Toyota Supra twin turbo (2000).
 
 **Play:** open `index.html` in a browser, on a phone or a computer. It is one file and works offline.
 Pick the car and its paint on the start screen. While driving, the pause button has "Change car".
@@ -25,17 +25,21 @@ Drag on the scenery to look around. The road is a 4 km loop; a lap counts when y
 Settings has manual gears, arrows instead of the wheel, km/h or mph, driving aids, headlights and sound.
 Each car keeps its own paint and best lap.
 
-The two feel different. The Golf pulls from low revs and is done at 6,500 rpm. The CR-X is lower and stiffer, leans less and holds more in a bend
-(0.99 against 0.89 g). Above 5,500 rpm its engine changes to a second camshaft: more pull, another sound, and the VTEC light in the
-rev counter. Lift off up there and the exhaust pops.
+They feel different:
+
+- The Golf pulls from low revs and is done at 6,500 rpm.
+- The CR-X is lower and stiffer, leans less and holds more in a bend (0.99 against 0.89 g). Above 5,500 rpm its engine changes to a second
+  camshaft: more pull, another sound, and the VTEC light in the rev counter. Lift off up there and the exhaust pops.
+- The Supra has about 400 hp at the rear wheels. The boost takes a moment to build (the blue arc in the rev counter) and sighs out when you lift off.
+  With the driving aids on it stays tidy; without them it slides under power, and you steer into the slide to hold it.
 
 ## What is where
 
 | | |
 |---|---|
-| `config/golf.xml`, `config/crx.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
-| `config/game.xml` | What both share: road, scenery, camera, controls, messages, and the list of cars |
-| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X |
+| `config/golf.xml`, `config/crx.xml`, `config/supra.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
+| `config/game.xml` | What they share: road, scenery, camera, controls, messages, and the list of cars |
+| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X, `suprakit/` the Supra |
 | `model/*.blend` | The cars, with studio lights and four cameras; the Golf's also has its drawing as (hidden) reference planes |
 | `model/*.glb` | The same cars for the game or any other 3D program |
 | `reference/` | The drawing the Golf was measured from |
@@ -57,12 +61,13 @@ After a change in the first half of a car's file, build that car first. This nee
 
     python blender/build_golf.py
     python blender/build_crx.py
+    python blender/build_supra.py
     blender -b -P blender/build_crx.py
 
 You can also edit a `.blend` by hand and export it over its `.glb`: one mesh called Body, four Wheel meshes and the steering wheel,
 with the shading in the AO colour attribute.
 
-For a third car, add its XML file and its `.glb`, and put its name in the `cars` key of `config/game.xml`. Its start card and touch wheel
+For another car, add its XML file and its `.glb`, and put its name in the `cars` key of `config/game.xml`. Its start card and touch wheel
 look like the Golf's until `game/src/style.css` says otherwise.
 
 `game/vendor/three-entry.js` lists the parts of three.js that are used. To rebuild the bundle after adding one, in that folder:
@@ -92,4 +97,18 @@ look like the Golf's until `game/src/style.css` says otherwise.
   ([Wikipedia](https://en.wikipedia.org/wiki/Honda_B_engine), [Low Offset](https://low-offset.com/honda/b16-engine)).
 - Torque curve, springs, tyres and the sound are plausible values, not factory data or recordings.
 
-Neither cabin is on the drawings, so both are simplified.
+**Toyota Supra**
+
+- It is the fourth generation (A80) with the 3 litre twin-turbo straight six, as sold in Japan in 2000.
+- Length 4520, width 1810, height 1275 and wheelbase 2550 mm are [listed for the Japanese turbo](https://www.auto-data.net/en/toyota-supra-iv-a80-3.0i-24v-turbo-280hp-3455);
+  before it is lowered, the model comes within 11 mm of each.
+- The body was traced in all four views from [this drawing](https://getoutlines.com/blueprints/3688/2000-toyota-supra-coupe-blueprints) (Creative Commons, not included here)
+  and checked against photographs. It follows the traced lines to about 5 mm, and 8 mm along the bumpers.
+- The tuning is made up: 32 mm lower, 18-inch wheels, a splitter, side skirts, a diffuser, an intercooler behind the front opening, one big exhaust,
+  bucket seats, a boost gauge, and about 400 hp instead of [the 330 of the European car](https://www.auto-data.net/en/toyota-supra-iv-a80-3.0i-24v-t-turbo-330hp-3454).
+- 0 to 100 km/h in 5.1 s and 298 km/h flat out. Published for the European car: 5.1 s and 250 km/h. From a standstill the tyres are the limit, not the engine.
+- The six gears are [those of the V160 gearbox](https://mkivsupra.net/topic/1375-6-speed-v160-v161-differences).
+- The real car's two turbos come in one after the other; here the boost builds as one, from 1,600 rpm to full at 2,900.
+- Torque curve, boost, weight split, springs, tyres and the sound are plausible values, not factory data or recordings.
+
+None of the cabins is on the drawings, so all three are simplified.
