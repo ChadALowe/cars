@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Golf GTI and CR-X drive</title>
+<title>Golf GTI, CR-X and Supra drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="claude:search" content="Driving game with two hot hatches of 1990 modelled in Blender from scale drawings: a Volkswagen Golf GTI (Mk2, three doors) and a street-tuned Honda CR-X with a VTEC engine. Drive a 4 km loop of country road with a touch steering wheel and pedals on a phone, or the keyboard on a computer. Chase, bonnet and driver's seat views, lap times, manual or automatic gears.">
-<meta name="description" content="Drive a 1990 Golf GTI or a tuned Honda CR-X around a country road, on a phone or a computer.">
+<meta name="claude:search" content="Driving game with three cars modelled in Blender from scale drawings: a 1990 Volkswagen Golf GTI (Mk2, three doors), a street-tuned Honda CR-X with a VTEC engine and a tuned twin-turbo Toyota Supra (A80) of 2000. Drive a 4 km loop of country road with a touch steering wheel and pedals on a phone, or the keyboard on a computer. Chase, bonnet and driver's seat views, lap times, manual or automatic gears.">
+<meta name="description" content="Drive a 1990 Golf GTI, a tuned Honda CR-X or a twin-turbo Toyota Supra around a country road, on a phone or a computer.">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c0d0f'/%3E%3Crect x='3' y='8' width='26' height='16' rx='2' fill='none' stroke='%23d3121c' stroke-width='2'/%3E%3Ccircle cx='9' cy='16' r='4' fill='%23f3f2ed'/%3E%3Ccircle cx='23' cy='16' r='4' fill='%23f3f2ed'/%3E%3C/svg%3E">
 <!--STYLE-->
@@ -15,7 +15,7 @@
   <canvas id="view" role="img" aria-label="The car on the road. Drag to look around."></canvas>
 
   <section id="loading" aria-live="polite">
-    <h1>Golf GTI and CR-X</h1>
+    <h1>Golf GTI, CR-X and Supra</h1>
     <p id="loading-step">Unpacking</p>
     <div class="track"><div id="loading-bar"></div></div>
     <button id="reload" class="plain" hidden>Load again</button>
@@ -72,6 +72,10 @@
         <g class="three-spokes">
           <path class="spoke" d="M25 91 78 86v28l-53-5ZM175 91 122 86v28l53-5ZM91 175 86 122h28l-5 53Z"/>
           <circle class="hub" cx="100" cy="100" r="31"/>
+        </g>
+        <g class="airbag">
+          <path class="spoke" d="M26 84 64 80v34l-37-5ZM174 84 136 80v34l37-5ZM87 128h26l-4 47H91Z"/>
+          <path class="hub" d="M76 70h48q14 0 15 14l1 14q0 8-6 14l-17 20q-4 5-10 5H93q-6 0-10-5L66 112q-6-6-6-14l1-14q1-14 15-14Z"/>
         </g>
         <path class="mark" d="M95 5h10v17H95z"/>
         <path class="horn" d="M84 99h5l12-8v20l-12-8h-5zM107 94c4 4 4 10 0 14M112 89c7 7 7 17 0 24"/>

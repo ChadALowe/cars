@@ -179,8 +179,8 @@ async function start(saved) {
     else if (!(edge > GAME.rescue.edge)) rescue("That's as far as the land goes");
 
     const speed = Math.abs(car.speed) * (choices.get('units') === 'mph' ? 2.236936 : 3.6);
-    const gear = car.gear < 0 ? 'R' : String(car.gear);
-    if (camera.view === 'cockpit') view.showDials(speed, car.rpm, gear, choices.get('units'), car.engine.wild); else dials.draw(speed, car.rpm, gear, car.engine.wild);
+    const gear = car.gear < 0 ? 'R' : String(car.gear), engine = { rpm: car.rpm, wild: car.engine.wild, boost: car.engine.boost * car.setup.engine.turbo.bar };
+    if (camera.view === 'cockpit') view.showDials(speed, gear, choices.get('units'), engine); else dials.draw(speed, gear, engine);
     ui.update(now, laps); ui.moveMap(car.pos[0], car.pos[2], car.heading);
     sound.hornDown = input.horn;
     sound.update(car, { quiet: false, inside: camera.view === 'cockpit' });

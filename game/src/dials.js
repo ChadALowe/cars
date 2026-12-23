@@ -3,7 +3,7 @@ const DIAL_FONT = '"DIN Alternate", Bahnschrift, "Barlow Condensed", "Roboto Con
 
 // The scale of one dial; `dials` is that part of the car's XML file.
 function dialSpec(dials, name, units) {
-  if (name === 'revs') return dials.revs;
+  if (name === 'revs' || name === 'boost') return dials[name];
   return units === 'mph' ? dials.mph : dials.kmh;
 }
 
@@ -58,6 +58,15 @@ function drawCamLamp(g, x, y, r, word, lit) {
   g.restore();
 }
 
+// The turbo's pressure as an arc in the upper half of the rev counter: `share` of it is lit.
+function drawBoost(g, x, y, r, share) {
+  const { sweep: [from, to], at, width, dark, light } = GAME.dials.boostArc, start = rad(from) - Math.PI / 2, long = rad(to - from);
+  g.save();
+  g.lineWidth = r * width; g.lineCap = 'round';
+  for (const [color, part] of [[dark, 1], [light, clamp(share, 0, 1)]]) if (part > 0.01) { g.strokeStyle = color; g.beginPath(); g.arc(x, y, r * at, start, start + long * part); g.stroke(); }
+  g.restore();
+}
+
 // The pair on the screen, with the exact speed and the gear written in them.
 class ScreenDials {
   constructor(canvas) { this.canvas = canvas; this.g = canvas.getContext('2d'); this.last = ''; }
@@ -75,15 +84,17 @@ class ScreenDials {
     for (const name of names) { const spec = dialSpec(this.dials, name, units); drawDial(g, ...this.spots[name], r, spec, spec.under, D.underAt); }
     this.face = face;
   }
-  draw(speed, rpm, gear, wild) {
+  // boost is in bar
+  draw(speed, gear, { rpm, wild, boost }) {
     if (!this.face) return;
-    const key = `${Math.round(speed * 4)}|${Math.round(rpm / 15)}|${gear}|${wild}`;
+    const key = `${Math.round(speed * 4)}|${Math.round(rpm / 15)}|${gear}|${wild}|${Math.round(boost * 50)}`;
     if (key === this.last) return;
     this.last = key;
     const { g, r, spots } = this, D = GAME.dials;
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     g.drawImage(this.face, 0, 0);
     if (this.dials.camLamp) drawCamLamp(g, ...spots.revs, r, this.dials.camLamp, wild);
+    if (this.dials.boost) drawBoost(g, ...spots.revs, r, boost / this.dials.boost.top);
     drawNeedle(g, ...spots.speed, r, dialAngle(dialSpec(this.dials, 'speed', this.units), speed));
     drawNeedle(g, ...spots.revs, r, dialAngle(dialSpec(this.dials, 'revs', this.units), rpm / 1000));
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = D.figures;

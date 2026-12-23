@@ -1,7 +1,8 @@
 // Every sound is made in the browser. The engine is a set of loops, each a row of firing pulses for one engine speed,
 // faded into each other and sped up or slowed down to match the revs. An engine with two camshafts has two such sets.
+// A turbo adds a whistle that rises with the boost, and a sigh from its blow-off valve when the gas closes.
 class Sound {
-  constructor() { this.context = null; this.on = true; this.hornDown = false; this.level = 0; this.made = new Map(); this.running = []; }
+  constructor() { this.context = null; this.on = true; this.hornDown = false; this.level = 0; this.made = new Map(); this.running = []; this.charged = 0; }
 
   // Take over the engine note and horn of a car.
   useCar(spec) { this.car = spec.sound; if (this.context) this.fit(); }
@@ -40,6 +41,9 @@ class Sound {
     this.soft = hiss('lowpass', S.grass.pitch, S.grass.focus);
     this.wind = hiss('bandpass', S.wind.pitch, S.wind.focus);
     this.scrape = hiss('bandpass', S.scrape.pitch, S.scrape.focus);
+    this.rush = hiss('bandpass', S.turbo.pitch, S.turbo.focus);
+    this.whistle = context.createOscillator(); this.whistleLevel = context.createGain(); this.whistleLevel.gain.value = 0;
+    this.whistle.connect(this.whistleLevel); this.whistleLevel.connect(this.master); this.whistle.start();
 
     this.hornLevel = context.createGain(); this.hornLevel.gain.value = 0;
     this.hornTone = context.createBiquadFilter(); this.hornTone.type = 'lowpass';
@@ -63,12 +67,12 @@ class Sound {
     this.running = [...this.voices.flat().map(loop => loop.source), ...tones];
   }
 
-  // Four pulses for every two turns of the crank. Each sets the exhaust ringing at a few fixed pitches.
+  // One pulse for each cylinder in every two turns of the crank. Each sets the exhaust ringing at a few fixed pitches.
   engineLoop(E, voice, rpm) {
     const rate = this.context.sampleRate, turns = E.cycles, long = Math.round(turns * 120 / rpm * rate), buffer = this.context.createBuffer(1, long, rate), sum = new Float64Array(long);
-    const rand = randomFrom(Math.round(rpm)), cylinders = E.cylinders, gap = long / (turns * 4);
-    for (let k = 0; k < turns * 4; k++) {
-      const at = Math.round((k + rand.range(-E.unsteady, E.unsteady)) * gap), size = cylinders[k % 4] * rand.range(1 - E.rough, 1 + E.rough);
+    const rand = randomFrom(Math.round(rpm)), cylinders = E.cylinders, pulses = turns * cylinders.length, gap = long / pulses;
+    for (let k = 0; k < pulses; k++) {
+      const at = Math.round((k + rand.range(-E.unsteady, E.unsteady)) * gap), size = cylinders[k % cylinders.length] * rand.range(1 - E.rough, 1 + E.rough);
       for (const [pitch, ring, level] of voice.rings) {
         const n = Math.min(Math.round(ring * 6 * rate), long), step = TAU * pitch * rand.range(1 - E.detune, 1 + E.detune) / rate, fade = Math.exp(-1 / (ring * rate)), swell = E.attack * rate;
         // a sine wave that dies away; each sample follows from the two before it, which is much quicker than working out sines
@@ -114,6 +118,7 @@ class Sound {
     this.set(this.engineTone.frequency, (lerp(E.dull, E.bright, gas) + rpm * E.brighterPerRpm) * (inside ? E.insideTone : 1));
     this.set(this.intake.gain.gain, I.level * gas * revs);
     this.set(this.intake.filter.frequency, I.pitch * lerp(I.shift[0], I.shift[1], revs));
+    this.turbo(car.engine, inside);
 
     let squeal = 0, grass = 0, touching = 0;
     for (const w of car.wheels) if (w.touching) {
@@ -128,6 +133,32 @@ class Sound {
     this.set(this.wind.gain.gain, S.wind.level * clamp(speed / S.wind.full, 0, S.wind.most) ** 2 * (inside ? S.wind.inside : 1));
     this.set(this.scrape.gain.gain, S.scrape.level * (car.scrape || 0));
     this.set(this.hornLevel.gain, this.hornDown ? H.level : 0, S.quick);
+  }
+
+  // Whistle and rush of the turbo. Closing the gas with pressure in the pipes opens the blow-off valve.
+  turbo({ boost, throttle }, inside) {
+    const T = this.car.turbo, S = GAME.sound.turbo, level = T ? boost ** S.curve * (inside ? S.inside : 1) : 0;
+    this.set(this.whistleLevel.gain, T ? T.whistle * level : 0); this.set(this.rush.gain.gain, T ? T.rush * level : 0);
+    if (!T) return;
+    const pitch = lerp(T.pitch[0], T.pitch[1], boost);
+    this.set(this.whistle.frequency, pitch); this.set(this.rush.filter.frequency, pitch * S.rushPitch);
+    if (throttle > S.pulling) this.charged = boost;
+    else if (throttle < S.closed && this.charged > 0) { if (this.charged > S.least) this.sigh(this.charged); this.charged = 0; }
+  }
+
+  // The blow-off valve: a sigh that falls in pitch, broken up by the flutter of the stalling turbo.
+  sigh(strength) {
+    const { sigh: V } = this.car.turbo, c = this.context, now = c.currentTime, end = now + V.time;
+    const source = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain(), beat = c.createGain();
+    source.buffer = this.noise; filter.type = 'bandpass'; filter.Q.value = V.focus;
+    filter.frequency.setValueAtTime(V.pitch[0], now); filter.frequency.exponentialRampToValueAtTime(V.pitch[1], end);
+    gain.gain.setValueAtTime(V.level * strength, now); gain.gain.exponentialRampToValueAtTime(0.001, end);
+    for (let i = 0; i < V.flutters; i++) {
+      const at = now + V.time * (i + 0.5) / (V.flutters + 1);
+      beat.gain.setTargetAtTime(1 - V.depth, at, V.snap); beat.gain.setTargetAtTime(1, at + V.time * 0.4 / (V.flutters + 1), V.snap);
+    }
+    source.connect(filter); filter.connect(gain); gain.connect(beat); beat.connect(this.master);
+    source.start(now, Math.random()); source.stop(end + 0.05);
   }
 
   // A burst of noise through a filter, dying away, with a falling low tone under it.

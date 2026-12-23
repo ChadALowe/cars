@@ -1,4 +1,4 @@
-/* Black grille, red frame, white figures: the colours of the Golf's own face. The CR-X swaps the frame for its row of tail lamps. */
+/* Black grille, red frame, white figures: the colours of the Golf's own face. The CR-X swaps the frame for its row of tail lamps, the Supra for its round ones. */
 :root {
   --black: #0c0d0f; --glass: rgba(12, 13, 15, .74); --white: #f4f3ee; --soft: #c2c4c8; --red: #c9151e; --frame: #d3121c; --line: rgba(244, 243, 238, .3);
   --face: "DIN Alternate", Bahnschrift, "Barlow Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", Arial, sans-serif;
@@ -30,6 +30,10 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #game[data-car=crx] .grille { padding-top: 32px; }
 #game[data-car=crx] .grille::before { inset: 0 0 auto; height: 13px; border: 0; border-radius: 8px 8px 0 0; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .5), inset 0 3px 3px -1px rgba(255, 255, 255, .28);
   background: linear-gradient(90deg, #e8780f 0 11%, #160204 11% 11.5%, #c10c15 11.5% 32%, #160204 32% 32.5%, #e6e6e0 32.5% 37%, #5a070c 37% 63%, #e6e6e0 63% 67.5%, #160204 67.5% 68%, #c10c15 68% 88.5%, #160204 88.5% 89%, #e8780f 89%); }
+#game[data-car=supra] { --ring: #b9bdc2 60% 68%, #08090a 74% 100%; --turn: radial-gradient(circle closest-side, #ffb765 0 20%, #e8780f 52%, #6b3304 60%, var(--ring)); --tail: radial-gradient(circle closest-side, #ff6a5a 0 16%, #c10c15 50%, #45060a 60%, var(--ring)); --back: radial-gradient(circle closest-side, #fff 0 20%, #d9d9d4 50%, #77787a 60%, var(--ring)); }
+#game[data-car=supra] .grille { padding-top: 48px; }
+#game[data-car=supra] .grille::before { inset: 0 0 auto; height: 32px; border: 0; border-radius: 8px 8px 0 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .14);
+  background: var(--turn) 10px 50%, var(--tail) 38px 50%, var(--tail) 66px 50%, var(--back) 94px 50%, var(--back) calc(100% - 94px) 50%, var(--tail) calc(100% - 66px) 50%, var(--tail) calc(100% - 38px) 50%, var(--turn) calc(100% - 10px) 50%, #08090a; background-size: 26px 26px, 26px 26px, 26px 26px, 26px 26px, 26px 26px, 26px 26px, 26px 26px, 26px 26px, auto; background-repeat: no-repeat; }
 
 /* loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 24px max(24px, 12vw); background: var(--black); }
@@ -98,8 +102,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #wheel .spoke { fill: rgba(16, 17, 19, .84); }
 #wheel .hub { fill: #17181b; stroke: rgba(244, 243, 238, .45); stroke-width: 1.5; }
 #wheel .mark { fill: var(--frame); }
-#wheel .three-spokes, #game[data-car=crx] #wheel .four-spokes { display: none; }
-#game[data-car=crx] #wheel .three-spokes { display: inline; }
+#wheel .three-spokes, #wheel .airbag, #game:is([data-car=crx], [data-car=supra]) #wheel .four-spokes { display: none; }
+#game[data-car=crx] #wheel .three-spokes, #game[data-car=supra] #wheel .airbag { display: inline; }
 #wheel .horn { fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #arrows { position: absolute; left: var(--left); bottom: var(--below); display: none; gap: 10px; }
 #game.with-arrows #arrows { display: flex; }

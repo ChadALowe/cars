@@ -121,17 +121,26 @@ class Interior:
         self.part("Dashboard", G.reshape(-1, 3), F, "cabin", 28)
         bw, width, height, depth = (self.k("binnacle." + q) for q in ("w", "width", "height", "depth"))
         self.box("Binnacle", (r - depth / 2 + 6, bw, top + height / 2 - 12), (depth, width, height), "cabin", n=7)
-        gap, dial, out, drop = (self.k("binnacle." + q) for q in ("dialGap", "dialRadius", "dialOut", "dialDrop"))
-        face = np.array([r + out, bw, top + height / 2 - drop])
-        for i, dx in enumerate((-gap, gap)):
-            put = self.t.frame_at(face + [0, -dx, 0], np.array([1.0, 0, 0]), (0, -1, 0))
-            V, F = lathe([(0, 1), (dial, 1), (dial + 2, 3), (dial + 4, 1), (dial + 4, -4)], 32)
-            self.sc.sheet(f"Gauge{i}", put(V), F, "gauge", "Interior", (1, 0, 0), 30)
+        self.dial_rims()
         # radio, heater controls and vents on the middle of the dash
         for i, (dw, dh, a, b, mat) in enumerate(((0, -62, 190, 46, "gauge"), (0, -122, 190, 40, "gauge"), (-400, -45, 130, 48, "gauge"), (560, -45, 110, 48, "gauge"), (-90, -14, 0, 0, None))):
             if mat:
                 put = self.t.frame_at(np.array([r - 6 + min(0, (dh + 60) * 0.32), dw, top + dh]), np.array([1.0, 0, 0]), (0, -1, 0))
                 self.t.slab(f"DashPanel{i}", (a, b, 6), put, mat, "Interior", 5, 1.5)
+        self.fittings()
+
+    def dial_rims(self):
+        """Rings and faces of the two big dials; the game draws their scales and needles."""
+        bw, height, gap, dial, out, drop = (self.k("binnacle." + q) for q in ("w", "height", "dialGap", "dialRadius", "dialOut", "dialDrop"))
+        face = np.array([self.k("dash.rear") + out, bw, self.k("dash.top") + height / 2 - drop])
+        for i, dx in enumerate((-gap, gap)):
+            put = self.t.frame_at(face + [0, -dx, 0], np.array([1.0, 0, 0]), (0, -1, 0))
+            V, F = lathe([(0, 1), (dial, 1), (dial + 2, 3), (dial + 4, 1), (dial + 4, -4)], 32)
+            self.sc.sheet(f"Gauge{i}", put(V), F, "gauge", "Interior", (1, 0, 0), 30)
+
+    def fittings(self):
+        """The mirror inside and the pedals."""
+        bw = self.k("binnacle.w")
         ms, mh, mw, mt = (self.k("mirrorInside." + q) for q in ("s", "h", "width", "height"))
         self.box("InsideMirror", (ms, 0, mh), (34, mw, mt), "rubber", n=5)
         put = self.t.frame_at(np.array([ms + 17.5, 0, mh]), np.array([1.0, 0, 0]), (0, -1, 0))
@@ -140,6 +149,11 @@ class Interior:
         for i, dw in enumerate((70, -20, -110)):
             self.box(f"Pedal{i}", (ps, bw + dw, ph), (16, 54 if i < 2 else 44, 70 if i < 2 else 120), "rubber", lean=-30)
 
+    def pad(self, hub):
+        """The middle of the steering wheel, in the wheel's own directions: right, up and towards the driver."""
+        V, F = pillow(hub * 2.2, hub * 3.0, 44, 5, 12, 8)
+        return [(V[:, [1, 0, 2]] - [0, 6, 20], F, "cabin")]
+
     def wheel(self):
         """Steering wheel, kept as one object that turns about its own axis."""
         s, w, h, R, g, tilt, hub = (self.k("steering." + q) for q in ("s", "w", "h", "radius", "grip", "tilt", "hub"))
@@ -147,8 +161,7 @@ class Interior:
         b = np.linspace(0, 2 * np.pi, 10, endpoint=False)
         G = np.array([[((R + g * math.cos(q)) * math.cos(p), (R + g * math.cos(q)) * math.sin(p), g * math.sin(q)) for q in b] for p in a])
         parts = [(G.reshape(-1, 3), grid_faces(44, 10, True, True), "rubber")]
-        V, F = pillow(hub * 2.2, hub * 3.0, 44, 5, 12, 8)
-        parts.append((V[:, [1, 0, 2]] - [0, 6, 20], F, "cabin"))
+        parts += self.pad(hub)
         for ang in self.spokes:
             t = math.radians(ang)
             d, e = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])

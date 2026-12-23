@@ -122,6 +122,15 @@ def inside(poly, q):
     return hit
 
 
+def winding(poly, q):
+    """How often a closed line goes round each point, anticlockwise."""
+    x, y, n = q[:, 0], q[:, 1], np.zeros(len(q), int)
+    for (x0, y0), (x1, y1) in zip(poly, np.roll(poly, -1, 0)):
+        if y0 != y1:
+            n[((y0 > y) != (y1 > y)) & (x < (x1 - x0) * (y - y0) / (y1 - y0) + x0)] += 1 if y1 > y0 else -1
+    return n
+
+
 def distance(poly, q, closed=True):
     A = poly if closed else poly[:-1]
     B = np.roll(poly, -1, 0) if closed else poly[1:]

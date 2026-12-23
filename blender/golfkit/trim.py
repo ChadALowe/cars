@@ -5,7 +5,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 from .body import offset_line
-from .mesher import Geo, clean, grid_faces, inside, outlines, round_corners, spaced, sweep, _miter
+from .mesher import Geo, clean, grid_faces, inside, round_corners, spaced, sweep, winding, _miter
 from .surface import Curve, normals
 
 FLIP = np.array([1, -1, 1.0])
@@ -372,42 +372,39 @@ class Trim:
         F += [tuple(range(n)), tuple(range(2 * n, 3 * n))]
         return self.sc.hard(name, put(V), F, mat, col, angle=35)
 
-    def text_mesh(self, text, width, height, depth):
+    def text_mesh(self, text, width, height, depth, bold=0.022):
         """Solid lettering centred on 0,0 and scaled to width x height."""
         cu = bpy.data.curves.new("t", "FONT")
         cu.body, cu.align_x, cu.align_y = text, "CENTER", "CENTER"
         cu.font = self.font
-        cu.offset, cu.resolution_u = 0.022, 2
-        for i, letter in enumerate(cu.body_format):             # a slot per letter tells afterwards what belongs to which
-            cu.materials.append(None)
-            letter.material_index = i
+        cu.resolution_u, cu.fill_mode = 2, "NONE"
         ob = bpy.data.objects.new("t", cu)
         bpy.context.scene.collection.objects.link(ob)
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        P, faces = np.array([tuple(v.co)[:2] for v in me.vertices]), {}
-        for p in me.polygons:
-            faces.setdefault(p.material_index, []).append(tuple(p.vertices))
+        P, ends = np.array([tuple(v.co)[:2] for v in me.vertices]), [sorted(e.vertices) for e in me.edges]
         bpy.data.objects.remove(ob)
         bpy.data.curves.remove(cu)
         bpy.data.meshes.remove(me)
-        V, F, count = [], [], 0
-        for _, letter in sorted(faces.items()):
-            loops = outlines(P, letter)
-            Q, rims, start = np.vstack(loops), [], 0
-            for loop in loops:
-                rims += [(start + i, start + (i + 1) % len(loop)) for i in range(len(loop))]
-                start += len(loop)
-            co, _, tris, orig, _, _ = delaunay_2d_cdt([Vector(p) for p in Q], rims, [], 0, 1e-6, True)
-            mid = np.array([np.mean([co[i] for i in t], 0) for t in tris])
-            ink = np.zeros(len(tris), bool)
-            for loop in loops:
-                ink ^= inside(loop, mid)
-            tris, n = [[orig[i][0] for i in t] for t, k in zip(tris, ink) if k], len(Q)
-            F += [tuple(count + i for i in t) for t in tris] + [tuple(count + n + i for i in t[::-1]) for t in tris]
-            F += [(count + b, count + a, count + n + a, count + n + b) for a, b in rims]
-            V += [np.c_[Q, np.ones(n)], np.c_[Q, np.zeros(n)]]
-            count += 2 * n
-        V = np.vstack(V)
+        # some letters are made of pieces that overlap, like the bar of an A. Ink is always on the right of a piece's outline, so bold means moving it left
+        loops, rims, start = [], [], 0
+        for i, j in ends:
+            if j - i > 1:                                      # the edge that closes an outline
+                q = P[i:j + 1]
+                q = q[np.linalg.norm(q - np.roll(q, 1, 0), axis=1) > 1e-6]
+                d = np.roll(q, -1, 0) - q
+                left = np.c_[-d[:, 1], d[:, 0]] / np.linalg.norm(d, axis=1, keepdims=True)
+                both = left + np.roll(left, 1, 0)
+                loops.append(q + bold * both / np.maximum((both * left).sum(1, keepdims=True), 0.5))
+                rims += [(start + k, start + (k + 1) % len(q)) for k in range(len(q))]
+                start += len(q)
+        co, _, tris, _, _, _ = delaunay_2d_cdt([Vector(p) for p in np.vstack(loops)], rims, [], 0, 1e-6, True)
+        co, tris = np.array([tuple(p) for p in co]), np.array(tris)
+        tris = tris[sum(winding(q, co[tris].mean(1)) for q in loops) != 0]
+        used, tris = np.unique(tris, return_inverse=True)
+        co, tris, n = co[used], tris.reshape(-1, 3).tolist(), len(used)
+        edges = {(a, b) for t in tris for a, b in zip(t, t[1:] + t[:1])}
+        F = [tuple(t) for t in tris] + [tuple(n + i for i in t[::-1]) for t in tris] + [(b, a, n + a, n + b) for a, b in sorted(edges) if (b, a) not in edges]
+        V = np.vstack([np.c_[co, np.ones(n)], np.c_[co, np.zeros(n)]])
         lo, hi = V.min(0), V.max(0)
         return (V - [*(lo + hi)[:2] / 2, 0]) * [width / (hi - lo)[0], height / (hi - lo)[1], depth], F
 

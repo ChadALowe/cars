@@ -415,6 +415,8 @@
     <centreHeight>0.52</centreHeight>
     <!-- resistance to turning about the left, up and forward axes, kg m2 -->
     <inertia>1350 1450 420</inertia>
+    <!-- the wheels the engine turns: front or rear -->
+    <drivenAxle>front</drivenAxle>
     <wheelInertia>0.95</wheelInertia>
 
     <!-- springs in N/m, dampers in N per m/s, brake torque in Nm for each wheel, peakAngle = slip angle with most grip.
@@ -445,6 +447,8 @@
       <!-- a pedal on a screen is all or nothing, so without aids it stops just short of locking the wheels on a straight -->
       <brakeWithoutAids>0.82</brakeWithoutAids>
       <pullAid>1.12</pullAid>
+      <!-- aids, rear-wheel drive only: the car takes the gas away while it slides at more than this angle, all of it at the second one -->
+      <calmFrom>6</calmFrom><calmTo>18</calmTo>
       <!-- once a wheel slips this many times more than is best for grip, the engine may use only this share -->
       <spinFrom>1.6</spinFrom><spinTo>3.2</spinTo><pullAidSpinning>0.86</pullAidSpinning>
       <pullAidBelow>40</pullAidBelow>
@@ -467,6 +471,8 @@
       <response>11</response>
       <!-- rpm where the engine changes to its second, wilder camshaft, and where it changes back. 0 0 = it has only one -->
       <secondCam>0 0</secondCam>
+      <!-- pressure the turbo reaches, in bar. 0 = it has none -->
+      <turbo><bar>0</bar></turbo>
       <!-- pops from the exhaust when the gas closes above popsFrom rpm: the fewest and the most, and the seconds they come in. 0 0 = none -->
       <pops>0 0</pops><popsFrom>5000</popsFrom><popsWithin>0.5</popsWithin>
     </engine>
@@ -518,6 +524,8 @@
       <rate>150</rate>
       <!-- aids: opposite lock when the back slides, and a limit on how fast the car may spin -->
       <help>0.75</help>
+      <!-- how much of a slide the front wheels follow by themselves without the aids. 0 = nothing -->
+      <helpWithoutAids>0</helpWithoutAids>
       <helpFrom>3.5</helpFrom>
       <helpAbove>5</helpAbove>
       <helpAfterHandbrake>0.45</helpAfterHandbrake>
@@ -555,6 +563,8 @@
       <dull>750</dull><bright>2300</bright><brighterPerRpm>0.34</brighterPerRpm><focus>0.5</focus>
       <insideLevel>0.85</insideLevel><insideTone>0.55</insideTone>
     </engine>
+    <!-- the sounds of a turbo; empty = it has none -->
+    <turbo></turbo>
     <intake><pitch>520</pitch><focus>0.9</focus><shift>0.6 1.5</shift><level>0.05</level></intake>
     <!-- one pop: a crack of noise around "pitch", that varies by these shares, and a thump falling "from" one pitch "to" another -->
     <pop><level>0</level><pitch>1050</pitch><vary>0.7 1.35</vary><focus>0.7</focus><time>0.05</time><thump>0.8</thump><from>210</from><to>85</to></pop>
@@ -565,6 +575,8 @@
   <dials>
     <order>speed revs</order>
     <camLamp></camLamp>
+    <!-- the scale of a boost gauge; empty = it has none -->
+    <boost></boost>
     <kmh><unit>km/h</unit><under>km/h</under><top>220</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.225</figureSize><redFrom>999</redFrom></kmh>
     <mph><unit>mph</unit><under>mph</under><top>140</top><major>20</major><minor>10</minor><figure>20</figure><figureSize>0.215</figureSize><redFrom>999</redFrom></mph>
     <revs><unit>x1000</unit><under>gear</under><top>8</top><major>1</major><minor>0.5</minor><figure>1</figure><figureSize>0.26</figureSize><redFrom>6.5</redFrom></revs>

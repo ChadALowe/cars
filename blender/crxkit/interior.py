@@ -25,6 +25,7 @@ def tube(points, radius, bend=0.0, sides=10, step=60.0):
 
 class Interior(Shared):
     spokes = (0, 180, 270)
+    floor_faces = (0.3, 0, 1)                                 # up, and backwards at the bulkhead
 
     def build(self):
         self.liner()
@@ -95,7 +96,7 @@ class Interior(Shared):
         beside = np.hypot(rows[:, 0] - axle, np.maximum(rows[:, 1] - hc, 0)) < R + 14
         w = np.where(beside, np.minimum(w, narrow), w)
         V = np.array([(s, k * x, h) for (s, h), x in zip(rows, w) for k in (-1, 1)])
-        self.sc.sheet("CabinFloor", V, grid_faces(len(rows), 2), "cabin", "Interior", (0.3, 0, 1), 50)
+        self.sc.sheet("CabinFloor", V, grid_faces(len(rows), 2), "cabin", "Interior", self.floor_faces, 50)
         a, b, top, wd = (self.k("console." + k) for k in ("from", "to", "top", "width"))
         f = rows[:, 1].min()
         self.box("Console", ((a + b) / 2, 0, (f + top) / 2), (b - a, wd, top - f), "cabin")

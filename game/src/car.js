@@ -1,5 +1,5 @@
 // How the car drives: one rigid body on four sprung wheels, tyres with a limited amount of grip to share between
-// steering, braking and pulling, and a petrol engine turning the front wheels through a five-speed box.
+// steering, braking and pulling, and a petrol engine, with or without a turbo, turning the front or the rear wheels through a gearbox.
 //
 // Directions: x is the car's left, y up, z forwards. The body's origin is its centre of gravity.
 const MM = 0.001, GRAVITY = GAME.physics.gravity, RPM = 60 / TAU;
@@ -20,15 +20,16 @@ class Car {
     for (const front of [true, false]) for (const way of [1, -1]) {
       const S = front ? V.frontAxle : V.rearAxle;
       this.wheels.push({
-        front, way, settings: S,
+        front, way, settings: S, driven: front === (V.drivenAxle === 'front'),
         x: way * (front ? D.trackFront : D.trackRear) * MM / 2, y: this.radius - this.centre[1], z: (front ? 1 : -1) * this.base / 2 - this.centre[2],
         still: V.mass * GRAVITY * (front ? V.frontWeight : 1 - V.frontWeight) / 2,       // load when parked
         travel: 0, load: 0, touching: false, speed: 0, angle: 0, steer: 0, slide: 0, kind: ASPHALT,
         at: [0, 0, 0], arm: [0, 0, 0], ground: { h: 0, nx: 0, ny: 1, nz: 0, kind: ASPHALT, s: 0, side: 0 },
       });
     }
+    this.pulling = this.wheels.filter(w => w.driven);
     this.torque = curve(V.engine.torque);
-    this.engine = { speed: V.engine.idle / RPM, throttle: 0, cut: false, wild: false };       // wild: on its second camshaft
+    this.engine = { speed: V.engine.idle / RPM, throttle: 0, cut: false, wild: false, boost: 0 };       // wild: on its second camshaft; boost: share of the turbo's full pressure
     this.hull = V.hull.map(p => p.map((v, k) => v - this.centre[k]));
     this.hullGround = { ...this.wheels[0].ground };
     this.box = { halfWide: D.width * MM / 2 - V.cornerRound, halfLong: D.length * MM / 2 - V.cornerRound, middle: (D.wheelbase / 2 + D.frontOverhang - D.length / 2) * MM - this.centre[2], round: V.cornerRound };
@@ -44,7 +45,7 @@ class Car {
     this.turn = [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)];
     for (const w of this.wheels) { w.speed = 0; w.travel = 0; w.slide = 0; w.steer = 0; }
     this.gear = 1; this.shifting = 0; this.sinceShift = 9; this.keen = 0; this.stopped = 0; this.steer = 0; this.speed = 0; this.sideSpeed = 0;
-    this.engine.speed = this.setup.engine.idle / RPM; this.engine.wild = false;
+    this.engine.speed = this.setup.engine.idle / RPM; this.engine.wild = false; this.engine.boost = 0;
     this.accel = [0, 0, 0]; this.bump = 0; this.pedals = { gas: 0, brake: 0, hand: 0 }; this.sinceHand = 9; this.flipped = 0;
     this.readAxes();
   }
@@ -119,15 +120,24 @@ class Car {
     this.sinceHand = hand > G.pedalOn ? 0 : this.sinceHand + dt;
 
     // steering, with a little opposite lock added when the back steps out
-    const S = V.steering, v = Math.abs(forward);
+    const S = V.steering, v = Math.abs(forward), help = this.aids ? S.help : S.helpWithoutAids;
     let target = -this.controls.steer * this.steerLimit(v);
-    if (this.aids && forward > S.helpAbove && this.sinceHand > S.helpAfterHandbrake) {
+    if (help > 0 && forward > S.helpAbove && this.sinceHand > S.helpAfterHandbrake) {
       const drift = Math.atan2(this.sideSpeed, forward), spare = Math.max(0, Math.abs(drift) - rad(S.helpFrom)) * Math.sign(drift);
-      target = clamp(target + spare * S.help, -rad(S.lock), rad(S.lock));
+      target = clamp(target + spare * help, -rad(S.lock), rad(S.lock));
     }
     this.steer = approach(this.steer, target, rad(S.rate) * dt);
     const tan = Math.tan(this.steer);
     for (const w of this.wheels) if (w.front) w.steer = Math.abs(tan) < 1e-4 ? this.steer : Math.atan(this.base / (this.base / tan - w.x));
+  }
+
+  // The turbo builds up pressure when there is exhaust gas to spin it: slowly at low revs, quicker further up, and it is gone at once when the gas closes.
+  blow(rpm, dt) {
+    const { from, full, rise, fall, second, dip } = this.setup.engine.turbo, E = this.engine, [joins, within] = second;
+    const joining = joins > 0 ? Math.max(0, 1 - Math.abs(rpm - joins) / within) : 0;      // while the second turbo joins in, the pressure sags
+    const want = clamp((rpm - from) / (full - from), 0, 1) * E.throttle * (1 - dip * joining);
+    const time = want > E.boost ? lerp(rise[0], rise[1], clamp(rpm / this.setup.engine.limit, 0, 1)) : fall;
+    return E.boost = ease(E.boost, want, 1 / time, dt);
   }
 
   step(dt) {
@@ -166,18 +176,20 @@ class Car {
     }
 
     // engine and clutch
-    const ratio = this.ratio(), axle = (wheels[0].speed + wheels[1].speed) / 2, M = V.engine, C = V.gears;
+    const [left, right] = this.pulling, ratio = this.ratio(), axle = (left.speed + right.speed) / 2, M = V.engine, C = V.gears;
     const gas = this.shifting > 0 ? 0 : this.pedals.gas, rpm = E.speed * RPM;
     E.throttle = ease(E.throttle, gas, M.response, dt);
     const [wildFrom, wildUntil] = M.secondCam;
     E.wild = wildFrom > 0 && rpm > (E.wild ? wildUntil : wildFrom);
     if (rpm > M.limit) E.cut = true; else if (rpm < M.limit - M.limitGap) E.cut = false;
     let pull = E.cut ? 0 : this.torque(rpm) * E.throttle;
+    if (M.turbo.bar > 0) pull *= 1 - M.turbo.share * (1 - this.blow(rpm, dt));
     pull -= (M.dragFixed + M.dragPerRpm * rpm) * (1 - E.throttle);
     if (rpm < M.idle) pull += (M.idle - rpm) * M.idleHelp;
     // a quick start: with the gas down the clutch slips for longer and keeps the engine at higher revs; lifting off opens it again
     const quick = C.launchRevs > 0 && this.gear === 1, late = quick ? E.throttle : 0, lockAbove = C.lockAbove + C.launchRevs * late;
-    const input = axle * ratio, engaged = this.gear !== 0 && this.shifting === 0, together = engaged && input * RPM > lockAbove && Math.abs(E.speed - input) * RPM < C.lockWithin;
+    const pedal = !left.front && this.pedals.hand > C.pedalOn;        // with a handbrake on the driven wheels, the driver steps on the clutch as well
+    const input = axle * ratio, engaged = this.gear !== 0 && this.shifting === 0 && !pedal, together = engaged && input * RPM > lockAbove && Math.abs(E.speed - input) * RPM < C.lockWithin;
     let drive = 0, carried = 0;                                // torque at the axle; engine inertia the wheels carry along
     if (together) {
       E.speed = input;
@@ -190,13 +202,14 @@ class Car {
       drive = passed * ratio * C.efficiency;
     }
 
+    const travel = Math.hypot(this.speed, this.sideSpeed), crooked = Math.atan2(Math.abs(this.sideSpeed), Math.abs(this.speed)) * smoothstep(T.lowSpeed, 2 * T.lowSpeed, travel);
     let slowest = 0;
     for (const w of wheels) {
       const S = w.settings, g = w.ground;
-      const inertia = V.wheelInertia + (w.front ? carried / 2 : 0);
+      const inertia = V.wheelInertia + (w.driven ? carried / 2 : 0);
       let torque = 0;
-      if (w.front) {
-        const other = wheels[w.way > 0 ? 1 : 0];
+      if (w.driven) {
+        const other = w === left ? right : left;
         torque = drive / 2 - clamp((w.speed - other.speed) * C.diffLock, -C.diffMax, C.diffMax);
       }
       const eased = S.brakeByLoad ? Math.min(1, w.load / w.still) : 1;      // the valve that eases the rear brakes when the back gets light
@@ -225,10 +238,11 @@ class Car {
       const per = amount < 1e-4 ? grip * 2 : grip * (amount < 1 ? rise : T.slide + (1 - T.slide) * rise) / amount;
       let side = per * ny;
       if (this.aids) {                                         // keep braking and pulling inside what the tyre has left
-        const left = grip * Math.sqrt(Math.max(T.leastPull, 1 - Math.min(1, side * side / (grip * grip)))) * R;
-        if (this.pedals.hand < V.gears.pedalOn || w.front) brake = Math.min(brake, left * T.brakeAid);
-        if (w.front && Math.abs(along) < T.pullAidBelow) {       // a little wheelspin is fine, a lot of it is caught
-          const most = left * lerp(T.pullAid, T.pullAidSpinning, smoothstep(T.spinFrom, T.spinTo, Math.abs(nx)));
+        const spare = grip * Math.sqrt(Math.max(T.leastPull, 1 - Math.min(1, side * side / (grip * grip)))) * R;
+        if (this.pedals.hand < V.gears.pedalOn || w.front) brake = Math.min(brake, spare * T.brakeAid);
+        if (w.driven && Math.abs(along) < T.pullAidBelow) {       // a little wheelspin is fine, a lot of it is caught
+          let most = spare * lerp(T.pullAid, T.pullAidSpinning, smoothstep(T.spinFrom, T.spinTo, Math.abs(nx)));
+          if (!w.front) most *= 1 - smoothstep(rad(T.calmFrom), rad(T.calmTo), crooked);      // the gas comes back once the tail is in line again
           torque = clamp(torque, -most, most);
         }
       }
