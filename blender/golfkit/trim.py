@@ -494,7 +494,7 @@ class Trim:
             self.sc.hard("SideGTI" + tag, V, F, "redStripe", "Badges", angle=30)
 
     # ---------------------------------------------------------------- small parts
-    def mirrors(self):
+    def mirrors(self, mat="plastic"):
         M = "mirror."
         s0, h0, reach, L, H, neck, lean, sq = (self.c.n(M + k) for k in ("s", "h", "reach", "length", "height", "neck", "sweep", "squareness"))
         root = float(self.b.side(np.array([s0]), np.array([h0]))[0]) - 6
@@ -512,7 +512,7 @@ class Trim:
             rows.append(np.c_[s0 + lean * reach * t - 8 + x, np.full(n, w), h0 + y - (1 - k) * H * 0.18])
         G = np.array(rows)
         V, F = G.reshape(-1, 3), grid_faces(len(ts), n, wrap_cols=True) + [tuple(range(n)), tuple(range(len(rows) * n - n, len(rows) * n))]
-        self.pair("Mirror", V, F, "plastic", angle=42)
+        self.pair("Mirror", V, F, mat, angle=42)
         gw, gh = reach * 0.66, H * 0.8
         o = round_corners([(-gw / 2, -gh / 2, 16), (gw / 2, -gh / 2, 16), (gw / 2, gh / 2, 16), (-gw / 2, gh / 2, 16)], 6)
         wm = root + reach * 0.59
@@ -584,26 +584,30 @@ class Trim:
             self.sc.sheet("ScreenCorner" + tag, P * [1, k, 1], [(0, 1, 2)], "paint", "Body", (0, 0, 1))
 
     def wipers(self):
-        lift, blade = self.c.n("wipers.lift"), self.c.n("wipers.blade")
         for name, key, proj in (("WiperA", "front", self.sh.screen_view), ("WiperB", "front2", self.sh.screen_view), ("WiperRear", "rear", self.sh.rear)):
-            a, b = np.array(self.c.pts(f"wipers.{key}.pivot")[0]), np.array(self.c.pts(f"wipers.{key}.tip")[0])
-            P = proj.lift(a + (b - a) * np.linspace(0, 1, 15)[:, None])
-            N = normals(self.b.cabin, P)
-            up = np.interp(np.linspace(0, 1, 15), [0, 0.12, 0.6, 1], [lift, lift * 1.5, lift * 1.1, lift * 0.9])
-            wide = np.interp(np.linspace(0, 1, 15), [0, 0.1, 0.5, 1], [1.3, 1.0, 0.75, 0.5])
-            V, F = sweep(P[:12] + N[:12] * up[:12, None], N[:12], [(-6, -3), (-6, 2), (-3, 4), (3, 4), (6, 2), (6, -3)])
-            V = V.reshape(12, 6, 3)
-            c = (P[:12] + N[:12] * up[:12, None])[:, None]
-            self.sc.hard(name + "Arm", (c + (V - c) * wide[:12, None, None]).reshape(-1, 3), F, "plastic", "Trim", angle=50)
-            L = np.linalg.norm(b - a)
-            lo = max(0.02, 1 - blade / L)
-            Q = proj.lift(a + (b - a) * np.linspace(lo, 1.02, 13)[:, None] - np.array([0, 9.0]))
-            M = normals(self.b.cabin, Q)
-            V, F = sweep(Q, M, [(-3, -2), (-5, 9), (0, 13), (5, 9), (3, -2)])
-            self.sc.hard(name + "Blade", V, F, "rubber", "Trim", angle=50)
-            put = self.frame_at(P[0], N[0], (0, 1, 0))
-            V, F = lathe([(0, lift + 9), (9, lift + 8), (13, lift + 2), (14, -4)], 18)
-            self.sc.sheet(name + "Pivot", put(V), F, "plastic", "Trim", lambda c, o=P[0], N0=N[0]: c - o + N0 * 5, 50)
+            self.wiper(name, key, proj)
+
+    def wiper(self, name, key, proj):
+        """Arm, blade and pivot between two points given in the flat coordinates of `proj`."""
+        lift, blade = self.c.n("wipers.lift"), self.c.n("wipers.blade")
+        a, b = np.array(self.c.pts(f"wipers.{key}.pivot")[0]), np.array(self.c.pts(f"wipers.{key}.tip")[0])
+        P = proj.lift(a + (b - a) * np.linspace(0, 1, 15)[:, None])
+        N = normals(self.b.cabin, P)
+        up = np.interp(np.linspace(0, 1, 15), [0, 0.12, 0.6, 1], [lift, lift * 1.5, lift * 1.1, lift * 0.9])
+        wide = np.interp(np.linspace(0, 1, 15), [0, 0.1, 0.5, 1], [1.3, 1.0, 0.75, 0.5])
+        V, F = sweep(P[:12] + N[:12] * up[:12, None], N[:12], [(-6, -3), (-6, 2), (-3, 4), (3, 4), (6, 2), (6, -3)])
+        V = V.reshape(12, 6, 3)
+        c = (P[:12] + N[:12] * up[:12, None])[:, None]
+        self.sc.hard(name + "Arm", (c + (V - c) * wide[:12, None, None]).reshape(-1, 3), F, "plastic", "Trim", angle=50)
+        L = np.linalg.norm(b - a)
+        lo = max(0.02, 1 - blade / L)
+        Q = proj.lift(a + (b - a) * np.linspace(lo, 1.02, 13)[:, None] - np.array([0, 9.0]))
+        M = normals(self.b.cabin, Q)
+        V, F = sweep(Q, M, [(-3, -2), (-5, 9), (0, 13), (5, 9), (3, -2)])
+        self.sc.hard(name + "Blade", V, F, "rubber", "Trim", angle=50)
+        put = self.frame_at(P[0], N[0], (0, 1, 0))
+        V, F = lathe([(0, lift + 9), (9, lift + 8), (13, lift + 2), (14, -4)], 18)
+        self.sc.sheet(name + "Pivot", put(V), F, "plastic", "Trim", lambda c, o=P[0], N0=N[0]: c - o + N0 * 5, 50)
 
     def roof_bits(self):
         a, b = np.array([*self.c.pts("antenna.base")[0]]), np.array([*self.c.pts("antenna.tip")[0]])
@@ -639,7 +643,7 @@ class Trim:
         self.sc.sheet("Exhaust", put(V), F, "steel", "Trim",
                       lambda c: (c - [c[0], w, h]) if np.hypot(c[1] - w, c[2] - h) > r - 2 else np.array([1.0, 0, 0]) * 40 - (c - [c[0], w, h]), 40)
 
-    def fuel_flap(self):
+    def fuel_flap(self, side=FLIP):
         f = "fuelFlap."
         s, h, z, r = (self.c.n(f + k) for k in ("s", "h", "size", "corner"))
         k = z / 2
@@ -647,7 +651,7 @@ class Trim:
         P = self.sh.side.lift(loop)
         N = normals(self.b.cabin, P)
         V, F = sweep(P, N, [(-1.3, 0.5), (1.3, 0.5)], closed=True, close_profile=False)
-        self.sc.sheet("FuelFlap", V * FLIP, F, "gapDark", "Trim", (0, -1, 0))
+        self.sc.sheet("FuelFlap", V * side, F, "gapDark", "Trim", side * [0, 1, 0])
 
     def wheelhouses(self):
         """Closed housing over each wheel: dark towards the wheel, trimmed towards the cabin at the back."""

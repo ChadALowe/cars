@@ -23,9 +23,9 @@ def empty(name, col, loc=(0, 0, 0), parent=None, size=0.2):
     return e
 
 
-def assemble(cfg, scene, wheel_parts, interior):
+def assemble(cfg, scene, wheel_parts, interior, name):
     col = scene.collection("Wheels")
-    root = empty("Golf_GTI_Mk2", scene.collection("Rig"), size=1.0)
+    root = empty(name, scene.collection("Rig"), size=1.0)
     keep = [o for o in scene.objects if o not in wheel_parts and o not in interior.steering]
     wheel = join(wheel_parts, "Wheel")
     R = cfg.n("wheel.tyreRadius") / 1000

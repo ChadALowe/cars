@@ -17,6 +17,7 @@
     <trackFront>1430</trackFront>
     <trackRear>1421</trackRear>
     <frontOverhang>780</frontOverhang>
+    <lowered>0</lowered>
   </dimensions>
 
   <!-- The body is one smooth rounded solid. Panels are cut out of it by the outlines further down. -->

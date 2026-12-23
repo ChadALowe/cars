@@ -23,6 +23,8 @@ def pillow(L, W, T, n=5.0, nu=18, nv=10, crown=0.0):
 
 
 class Interior:
+    spokes = (-8, 188, 235, 305)                              # four, as on the GTI wheel
+
     def __init__(self, cfg, mesher, scene, shell, trim):
         self.c, self.m, self.sc, self.sh, self.b, self.t = cfg, mesher, scene, shell, shell.b, trim
         self.k = lambda key: cfg.n("interior." + key)
@@ -147,7 +149,7 @@ class Interior:
         parts = [(G.reshape(-1, 3), grid_faces(44, 10, True, True), "rubber")]
         V, F = pillow(hub * 2.2, hub * 3.0, 44, 5, 12, 8)
         parts.append((V[:, [1, 0, 2]] - [0, 6, 20], F, "cabin"))
-        for ang in (-8, 188, 235, 305):                       # four spokes, as on the GTI wheel
+        for ang in self.spokes:
             t = math.radians(ang)
             d, e = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
             rows = []
@@ -159,7 +161,7 @@ class Interior:
         objs = []
         for i, (V, F, mat) in enumerate(parts):
             # local x right (-w from the driver's seat), y up, z towards the driver
-            objs.append(self.sc.hard(f"SteeringPart{i}", np.c_[V[:, 1] + self.sc.mid, V[:, 0], V[:, 2]], F, mat, "Interior", angle=40))
+            objs.append(self.sc.hard(f"SteeringPart{i}", np.c_[V[:, 1], V[:, 0], V[:, 2]] + self.sc.origin, F, mat, "Interior", angle=40))
         t = self.steering_axis
         x, y = math.cos(t), math.sin(t)
         V, F = lathe([(26, -260), (26, -30), (0, -30)], 14)

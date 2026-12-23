@@ -291,6 +291,8 @@ class Scene:
 
     def __init__(self, cfg):
         self.mid = cfg.n("dimensions.wheelbase") / 2
+        self.drop = cfg.n("dimensions.lowered")            # how far the body sits below its standard height
+        self.origin = np.array([self.mid, 0, self.drop])   # add this to parts that are modelled about 0, 0, 0
         self.cfg = cfg
         self.mats, self.objects = {}, []
         for el in cfg.children("materials"):
@@ -326,7 +328,7 @@ class Scene:
 
     def world(self, P):
         P = np.asarray(P, float)
-        return np.c_[P[:, 1], P[:, 0] - self.mid, P[:, 2]] / 1000.0
+        return np.c_[P[:, 1], P[:, 0] - self.mid, P[:, 2] - self.drop] / 1000.0
 
     def _object(self, name, me, col, origin=None):
         ob = bpy.data.objects.new(name, me)

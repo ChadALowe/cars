@@ -47,6 +47,10 @@ class Curve:
             ys = np.convolve(ext, k / k.sum(), "valid")
         self.x0, self.x1, self.xs, self.ys = xs[0], xs[-1], xs, ys
         self.m0, self.m1 = (ys[1] - ys[0]) / step, (ys[-1] - ys[-2]) / step
+        self.ms = np.gradient(ys, step)
+
+    def slope(self, q):
+        return np.interp(np.asarray(q, float), self.xs, self.ms, left=self.m0, right=self.m1)
 
     def __call__(self, q):
         q = np.asarray(q, float)
@@ -262,3 +266,23 @@ class Wrap(Projection):
         run = np.where(turn <= 0, turn, np.where(lead >= 0, self.radius * np.arctan2(turn, np.maximum(lead, 1e-9)),
                                                  self.quarter - lead)) + first
         return np.c_[run, other] if self.kind == "corner" else np.c_[other, run]
+
+
+class Fore(Wrap):
+    """The same turns at the front of the car, where s runs the other way.
+
+    kind "corner":   side -> nose      flat = (-s round to the front, h)
+    kind "hatch":    nose -> bonnet    flat = (w, v)
+    """
+
+    MIRROR = np.array([-1.0, 1, 1])
+
+    def __init__(self, f, kind, pivot, radius):
+        super().__init__(f, kind, (-pivot[0], pivot[1]), radius)
+
+    def rays(self, uv):
+        O, D = super().rays(uv)
+        return O * self.MIRROR, D * self.MIRROR
+
+    def flat(self, P):
+        return super().flat(P * self.MIRROR)

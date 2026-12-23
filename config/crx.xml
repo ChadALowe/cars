@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Honda CR-X 1.6 VTEC, second generation (1990), street tuned: every number the Blender build uses.
+
+  Units are millimetres unless a key says otherwise. Point lists are "a,b" or "a,b,cornerRadius".
+  Axes used by the outlines:
+    s = distance behind the front axle   w = half width from the centre line   h = height above the ground
+  Heights are those of the standard car; "lowered" then sets the whole body down over its wheels.
+  Outlines were traced from the drawing named in the README, heights checked against photographs.
+-->
+<car>
+  <dimensions>
+    <length>3800</length>
+    <width>1675</width>
+    <height>1270</height>
+    <wheelbase>2300</wheelbase>
+    <trackFront>1450</trackFront>
+    <trackRear>1455</trackRear>
+    <frontOverhang>805</frontOverhang>
+    <lowered>50</lowered>
+  </dimensions>
+
+  <!-- The body is one smooth rounded solid. Panels are cut out of it by the outlines further down. -->
+  <surface>
+    <side>
+      <!-- h,w at the widest part of the car -->
+      <section>100,800 180,808 250,815 330,823 400,829 470,833 540,836 600,838 660,837 700,833 740,826 780,814 800,807 820,796 840,784 860,771 880,758 900,746 950,717 1000,688 1050,658 1100,628 1150,597 1200,564 1240,532 1270,505 1330,445</section>
+      <sectionSmooth>22</sectionSmooth>
+      <!-- how much narrower the body is along its length: s,mm low down and s,mm up at the windows -->
+      <taperLow>-820,262 -800,250 -720,180 -664,140 -611,110 -557,90 -503,71 -450,56 -396,42 -330,29 -262,20 -155,10 -47,6 60,4 168,1 382,1 597,7 1000,9 1600,9 1900,5 2100,2 2300,2 2422,8 2500,16 2583,29 2650,43 2700,56 2760,74 2800,89 2860,114 2900,134 3000,190</taperLow>
+      <taperHigh>-820,262 -800,250 -720,180 -664,140 -611,110 -557,90 -503,71 -450,56 -396,42 -330,29 -262,20 -155,10 60,5 300,4 480,6 650,4 900,0 1800,0 2100,3 2300,13 2400,22 2500,34 2600,53 2700,80 2800,112 2860,134 2900,150 3000,200</taperHigh>
+      <taperSmooth>40</taperSmooth>
+      <!-- the low taper changes into the high one between these heights -->
+      <taperBlend>650 1000</taperBlend>
+    </side>
+    <hood>
+      <centre>-760,602 -700,634 -640,659 -580,680 -536,694 -502,706 -450,723 -421,732 -366,749 -310,768 -254,786 -198,799 -142,811 -87,819 -31,826 24,834 79,843 133,852 188,862 242,872 296,880 400,896 500,910 620,924</centre>
+      <smooth>24</smooth>
+      <crownAt1m>62</crownAt1m>
+      <!-- the raised middle: the step down from it starts at "inner" and ends at "outer" (s,w), "depth" is s,mm -->
+      <ridge>
+        <inner>-571,303 -450,356 -400,371 -300,398 -200,425 -100,452 0,475 100,498 200,519 300,534</inner>
+        <outer>-571,363 -450,394 -400,407 -300,432 -200,454 -100,476 0,496 100,517 200,534 300,546</outer>
+        <depth>-800,0 -400,0 -340,4 -290,10 -230,15 -150,15 0,12 100,10 300,9 420,9</depth>
+      </ridge>
+    </hood>
+    <nose>
+      <!-- h,s on the centre line -->
+      <centre>470,-690 560,-688 581,-679 600,-668 613,-657 629,-640 645,-622 660,-604 678,-578 700,-545 730,-495 760,-440</centre>
+      <smooth>8</smooth>
+      <!-- how far the face curves back with the width in metres, squared and to the fourth power -->
+      <bow>113 220</bow>
+    </nose>
+    <screen>
+      <foot>300,882</foot>
+      <head>960,1223</head>
+      <bow>210 450</bow>
+      <bulge>8</bulge>
+    </screen>
+    <roof>
+      <!-- from the windscreen over the roof and down the long hatch to the tail -->
+      <centre>860,1187 940,1212 1000,1229 1058,1245 1139,1259 1221,1266 1302,1269.5 1384,1270 1465,1268.5 1547,1265 1628,1260 1710,1253 1792,1245 1873,1235 1955,1223 2036,1209 2118,1193 2199,1176 2281,1158 2364,1139 2448,1119 2532,1097 2615,1075 2699,1053 2783,1035 2867,1022 2950,1012 3050,1002</centre>
+      <smooth>30</smooth>
+      <crownAt1m>62</crownAt1m>
+    </roof>
+    <tail>
+      <!-- h,s on the centre line -->
+      <centre>520,2922 620,2912 681,2907 740,2903 795,2898 860,2898 950,2904 1020,2911 1080,2918</centre>
+      <smooth>14</smooth>
+      <bowAt1m>97</bowAt1m>
+    </tail>
+    <rounding>
+      <hoodToNose>60</hoodToNose>
+      <!-- s,radius: the wing top tightens up towards the windscreen pillar -->
+      <hoodToSide>-800,135 0,135 120,128 230,110 330,80 410,48 480,25 560,12</hoodToSide>
+      <noseToSide>135</noseToSide>
+      <screenToRoof>70</screenToRoof>
+      <roofToTail>12</roofToTail>
+      <!-- s,radius along the cabin edge -->
+      <cabinEdge>480,18 700,25 950,38 1200,55 1900,68 2300,108 2600,134 2800,115 2950,88</cabinEdge>
+      <!-- h,radius down the rear corner -->
+      <tailToSide>500,152 700,146 850,120 1000,78 1060,56</tailToSide>
+      <!-- over this distance one radius changes into the other where three faces meet -->
+      <blend>200</blend>
+      <!-- 2 is a plain circular edge, higher starts the bend more gently -->
+      <ease>2.7</ease>
+    </rounding>
+  </surface>
+
+  <!-- where the lines of sight that cut out the panels start, and the turns that wrap round the corners: pivot and radius -->
+  <projections>
+    <roofFrom>700</roofFrom>
+    <bonnetFrom>420</bonnetFrom>
+    <tailFrom>2200</tailFrom>
+    <noseFrom>-100</noseFrom>
+    <screenFrom>1300</screenFrom>
+    <!-- w h radius -->
+    <wing>620 600 180</wing>
+    <rail>400 1050 130</rail>
+    <!-- s w radius -->
+    <quarter>2680 480 220</quarter>
+    <brow>-330 560 220</brow>
+    <!-- s h radius -->
+    <hatch>2840 950 50</hatch>
+    <bonnet>-480 560 140</bonnet>
+  </projections>
+
+  <mesh>
+    <panelEdge>46</panelEdge>
+    <borderEdge>27</borderEdge>
+    <!-- extra rows of points this far in from every edge, so rounded edges stay round -->
+    <borderRows>11 27</borderRows>
+    <cornerStep>11</cornerStep>
+    <gap>2.2</gap>
+    <lipWidth>2.6</lipWidth>
+    <lipDrop>1.4</lipDrop>
+    <flange>16</flange>
+    <gapBacking>15</gapBacking>
+    <wheelSegments>48</wheelSegments>
+    <!-- heights of extra mesh lines along the body's side -->
+    <shoulderLines>690 730 762 788 812 836 862 892 926</shoulderLines>
+  </mesh>
+
+  <outlines>
+    <!-- lamps, w,h seen from the front, and the rear edge of the corner lamp, s,h from the side -->
+    <headLamp>330,572,14 379,671,24 662,677 691,579</headLamp>
+    <cornerLampRear>-380,664,15 -403,579,15</cornerLampRear>
+    <!-- bonnet: w,h of its front edge, then s,w of its side and rear edges -->
+    <hoodFront>0,592 304,592,10 370,684,28 662,682</hoodFront>
+    <hoodSide>-400,670 -300,677 -200,685 -100,690 0,697 100,700 200,702 300,702 374,701</hoodSide>
+    <hoodRear>210,0 218,150 240,295 268,430 296,546 335,640 374,701</hoodRear>
+    <!-- s,w: from the bonnet's rear corner along the foot of the pillar to the door -->
+    <wingRear>374,701 420,722 462,747 486,768</wingRear>
+    <doorFront>486,858 477,826 470,800 462,768 459,715 457,636 457,556 459,477 468,411 472,392</doorFront>
+    <doorRear>1738,392 1751,441 1764,507 1773,560 1775,613 1779,679 1778,772 1775,825 1767,859</doorRear>
+    <!-- s,h where paint ends and the window frames begin -->
+    <belt>486,846 800,846 1000,848 1300,852 1500,856 1767,863</belt>
+    <!-- painted edges low down -->
+    <sillLine>392</sillLine>
+    <stripLine>546</stripLine>
+    <!-- s of the joint between wing and front bumper, and between quarter and rear bumper; h of the rear bumper's top edge -->
+    <frontJoint>-430</frontJoint>
+    <rearJoint>2650</rearJoint>
+    <rearStripLine>566</rearStripLine>
+    <rearShelf>606</rearShelf>
+    <!-- s,h of the wheel openings, and how far their corners are smoothed out -->
+    <archSmooth>26</archSmooth>
+    <frontArch>-346,258 -349,343 -338,422 -315,501 -287,546 -254,586 -198,623 -114,645 0,653 79,648 160,627 220,593 256,556 296,498 324,437 340,384 351,318 356,226</frontArch>
+    <rearArch>1947,230 1952,349 1966,415 1987,482 2023,548 2063,595 2118,627 2199,649 2292,657 2392,647 2476,618 2532,581 2574,533 2604,462 2618,391 2621,319 2624,259</rearArch>
+    <!-- the door frame's outer edge, s,h: up the pillar, along the roof and down behind the window -->
+    <frameTop>505,857 550,890 600,926 650,961 700,993 750,1026 800,1058 850,1088 900,1117 950,1147 1000,1169 1050,1184 1100,1196 1200,1216 1300,1226 1400,1227.5 1500,1226 1600,1221 1700,1213 1809,1201</frameTop>
+    <frameRear>1809,1201 1805,1142 1789,1036 1769,903 1767,863</frameRear>
+    <!-- glass, s,h -->
+    <doorWindow>566,866,12 1692,866,14 1757,1186,16 1500,1208 1400,1209 1300,1208 1200,1198 1100,1176 1050,1160 1000,1138 900,1081 800,1021 700,966 600,898</doorWindow>
+    <!-- the quarter window's frame, s,h: along its bottom, round the point and back along the top -->
+    <quarterLow>1767,863 1846,868 2036,877 2254,887 2420,898 2532,912 2574,926 2606,952 2621,985</quarterLow>
+    <quarterTop>2621,985 2614,1003 2587,1017 2500,1041 2392,1070 2254,1109 2158,1134 2063,1156 1928,1182 1809,1201</quarterTop>
+    <quarterWindow>1806,884,14 2036,891 2254,901 2420,912 2526,926 2566,940 2594,962 2602,984 2590,1000 2500,1026 2392,1055 2254,1094 2158,1119 2063,1141 1928,1167 1850,1179,14</quarterWindow>
+    <!-- s,w: the windscreen side of the pillar, then the joint between roof and side back to the hatch corner -->
+    <pillar>480,722 500,716 550,704 600,689 650,674 700,658 750,641 800,624 850,606 900,586 950,565 1000,541 1040,518</pillar>
+    <roofJoint>1040,518 1080,505 1160,499 1268,495 1450,491 1670,489 1860,498 1939,506 2127,522 2300,533 2450,541 2610,545 2700,542 2800,533</roofJoint>
+    <!-- the joint between roof rail and quarter panel runs back from the window's point at this height -->
+    <railSeam>985</railSeam>
+    <!-- roof: s,w of its front edge above the windscreen and its rear edge at the hatch -->
+    <roofFront>1008,0 1016,250 1034,420 1052,500</roofFront>
+    <hatchFront>1866,0 1863,250 1857,430 1853,488</hatchFront>
+    <!-- s,w: windscreen glass -->
+    <screen>296,0 316,295 340,430 384,560 424,638 472,700,16 600,676 700,645 800,611 900,573 1000,528 1034,506,18 1016,420 1003,250 996,0</screen>
+    <!-- hatch: rear edge of the long glass (s), glass edge and see-through edge; the painted rail behind it ends on the tail (h) -->
+    <hatchGlassRear>2752</hatchGlassRear>
+    <hatchRailEnd>1002</hatchRailEnd>
+    <frit>66</frit>
+    <!-- black glass across the tail, w,h -->
+    <tailGlass><half>511</half><top>992</top><bottom>800</bottom><corner>8</corner></tailGlass>
+    <!-- outer edge of the black corner panels, w,h -->
+    <tailCorner>527,985 567,944 607,903 646,861 673,828 695,799</tailCorner>
+    <!-- light band, h on the tail, then its front edge on the side, s,h -->
+    <lampBand><top>802</top><bottom>652</bottom></lampBand>
+    <lampEnd>2699,784,30 2691,666,12 2796,620,16</lampEnd>
+    <!-- black borders printed on the glass, seen from inside its edge -->
+    <screenBorder>24</screenBorder>
+    <tailBorder>40</tailBorder>
+    <!-- s,h of the door mirror's base and s,w of the sunroof -->
+    <sunroof>1168,0 1168,440,46 1584,440,46 1584,0</sunroof>
+  </outlines>
+
+  <!-- half widths and heights; "inset" is the distance inwards from the bumper's plan, which is its outermost line -->
+  <bumpers>
+    <front>
+      <!-- s,w seen from above, from the middle round to the wheel -->
+      <plan>-805,0 -795,170 -783,300 -767,453 -753,530 -738,600 -710,661 -681,703 -654,727 -625,738 -596,748 -568,756 -539,766 -511,775 -483,781 -455,789 -426,798 -398,802 -350,806 -262,820</plan>
+      <smooth>26</smooth>
+      <strip><low>503</low><high>543</high></strip>
+      <!-- the painted top runs from the strip in under the lamps: w,h of its inner edge, then its shape as shares of reach and rise -->
+      <coverTop>0,583 290,583 338,569 691,576 820,576</coverTop>
+      <coverShape>1,1 0.72,0.80 0.45,0.55 0.22,0.32 0.08,0.13 0,0</coverShape>
+      <coverBlend>-560 -440</coverBlend>
+      <!-- inset,h down the painted face and the black part below it -->
+      <face>9,506 7,496 6,480 6,440 8,416 12,396</face>
+      <faceLow>399</faceLow>
+      <valance>16,400 20,380 23,350 24,320 19,300 10,284</valance>
+      <valanceLow>287</valanceLow>
+      <!-- openings, w,h[,corner] -->
+      <indicator>472,430,9 472,480,9 752,486,9 752,436,9</indicator>
+      <intakeTop>-412,414,9 -412,464,9 412,464,9 412,414,9</intakeTop>
+      <intakeLow>-424,322,14 -424,374,14 424,374,14 424,322,14 330,307,12 -330,307,12</intakeLow>
+      <duct>474,322,8 640,312,14 694,322,14 712,384,14 604,350,24</duct>
+      <lip>8,288 0,284 -9,278 -14,268 -15,254 -12,244 10,238 170,240</lip>
+      <!-- extra splitter blade under the lip -->
+      <splitter>-6,241 -34,236 -38,230 -34,225 40,224 200,226</splitter>
+      <slats>4</slats>
+    </front>
+    <rear>
+      <plan>2995,0 2994,170 2990,300 2978,469 2968,580 2957,676 2936,735 2915,759 2893,770 2872,782 2850,789 2829,793 2787,804 2744,811 2650,817 2560,822</plan>
+      <smooth>26</smooth>
+      <strip><low>526</low><high>566</high></strip>
+      <coverTop>0,606 820,606</coverTop>
+      <coverShape>1,1 0.86,0.94 0.62,0.93 0.36,0.90 0.18,0.76 0.06,0.42 0,0</coverShape>
+      <coverBlend>2760 2660</coverBlend>
+      <face>9,529 7,518 6,500 7,460 10,425 14,402</face>
+      <faceLow>405</faceLow>
+      <valance>18,406 22,386 26,352 30,322 36,300 48,288</valance>
+      <valanceLow>291</valanceLow>
+      <!-- the black middle part with the number plate -->
+      <recess><half>316</half><low>338</low><depth>40</depth></recess>
+      <exhaustCut><at>452</at><width>136</width><height>62</height></exhaustCut>
+    </rear>
+    <stripProud>9</stripProud>
+    <openingDepth>56</openingDepth>
+  </bumpers>
+
+  <lamps>
+    <depth>58</depth>
+    <flutePitch>10</flutePitch>
+    <fluteDepth>2.4</fluteDepth>
+    <bulb><w>520</w><h>626</h><radius>13</radius><bowl>46</bowl></bulb>
+    <repeater><s>388</s><h>660</h><length>66</length><height>30</height><proud>6</proud></repeater>
+    <!-- lenses on the light band: half widths where one colour ends and the next begins, and how far in from the band's edge they sit -->
+    <band><panelEnd>330</panelEnd><reverseFrom>232</reverseFrom><reverseTo>322</reverseTo><amberFrom>630</amberFrom><margin>14</margin><gap>5</gap><proud>2</proud></band>
+  </lamps>
+
+  <strip><low>519</low><high>557</high><depth>10</depth><gap>4</gap></strip>
+  <!-- offset from the painted side, h -->
+  <skirt><profile>-3,395 6,391 9,384 10,352 13,322 20,296 30,276 34,262 32,250 20,243 -60,243</profile><gap>5</gap></skirt>
+
+  <badges>
+    <!-- top width, bottom width, height, bar width -->
+    <h><top>66</top><bottom>57</bottom><height>56</height><rim>4.5</rim><stroke>8.5</stroke><relief>5</relief></h>
+    <frontAt>626</frontAt>
+    <rearAt>852</rearAt>
+    <crx><text>CRX</text><w>0</w><h>727</h><width>198</width><height>37</height><relief>3</relief><slant>0.18</slant></crx>
+    <vtec><text>VTEC</text><w>0</w><h>692</h><width>94</width><height>15</height><relief>2.4</relief><slant>0.18</slant></vtec>
+    <maker><text>HONDA</text><w>585</w><h>822</h><width>66</width><height>14</height><relief>1.2</relief><slant>0</slant></maker>
+    <side><text>DOHC VTEC</text><s>1590</s><h>470</h><width>250</width><height>24</height><relief>1</relief><slant>0.18</slant></side>
+    <lock><w>150</w><h>723</h><radius>13</radius></lock>
+  </badges>
+
+  <plate>
+    <text>EE8 CRX</text>
+    <width>520</width>
+    <height>111</height>
+    <h>432</h>
+    <textHeight>74</textHeight>
+    <textWidth>400</textWidth>
+  </plate>
+
+  <mirror>
+    <s>690</s>
+    <h>930</h>
+    <reach>176</reach>
+    <length>108</length>
+    <height>112</height>
+    <sail>572,868,6 742,868,10 742,986,10 690,957 600,896</sail>
+    <neck>0.44</neck>
+    <sweep>0.2</sweep>
+    <squareness>4.2</squareness>
+  </mirror>
+
+  <!-- recessed door handle: frame, finger recess and flap -->
+  <handle><s>1586</s><h>772</h><length>164</length><height>70</height><corner>12</corner><proud>3</proud><flapFrom>0.36</flapFrom><flapProud>5</flapProud></handle>
+
+  <wipers>
+    <!-- w,h seen from the front, then s,w seen from above -->
+    <front><pivot>-60,894</pivot><tip>-655,881</tip></front>
+    <front2><pivot>570,876</pivot><tip>-105,905</tip></front2>
+    <rear><pivot>2650,-300</pivot><tip>2070,-428</tip></rear>
+    <blade>480</blade>
+    <lift>15</lift>
+  </wipers>
+  <washers><s>142</s><w>250</w><radius>8</radius></washers>
+  <cowl><drop>12</drop><tuck>24</tuck><underScreen>5</underScreen></cowl>
+  <antenna><s>1790</s><w>0</w><length>150</length><radius>3.5</radius><lean>58</lean></antenna>
+
+  <!-- rear wing, s,h of its section on the centre line; the ends come down to the body -->
+  <wing>
+    <section>2664,1074 2672,1084 2712,1092 2790,1104 2874,1121 2888,1121 2889,1106 2850,1093 2786,1081 2712,1070 2676,1067</section>
+    <halfWidth>572</halfWidth>
+    <endFrom>410</endFrom>
+    <endDrop>74</endDrop>
+    <endShift>-34</endShift>
+    <!-- w of the feet, then their front, rear and thickness -->
+    <feet>-262 262</feet>
+    <foot><from>2716</from><to>2836</to><thickness>30</thickness></foot>
+    <light><width>250</width><low>1108</low><high>1118</high></light>
+  </wing>
+
+  <!-- red tow strap at the front, s,h of its loop -->
+  <towStrap><w>-330</w><width>34</width><thickness>4</thickness><loop>-744,300 -812,296 -846,286 -858,268 -850,250 -826,244 -806,254 -800,272 -806,288</loop></towStrap>
+
+  <!-- closed housings over the wheels; "h" is where their round part begins -->
+  <wheelhouse><radius>350</radius><h>322</h><low>226</low><frontInner>455</frontInner><rearInner>560</rearInner><inset>18</inset><wall>4</wall></wheelhouse>
+  <underbody><h>242</h><halfWidth>448</halfWidth><sillHalfWidth>770</sillHalfWidth><front>-640</front><rear>2880</rear><sillFrom>356</sillFrom><sillTo>1948</sillTo></underbody>
+  <exhaust><w>452</w><h>286</h><radius>47</radius><s>3018</s><length>330</length></exhaust>
+  <fuelFlap><s>1945</s><h>720</h><size>134</size><corner>20</corner></fuelFlap>
+
+  <wheel>
+    <tyreRadius>289</tyreRadius>
+    <tyreWidth>200</tyreWidth>
+    <!-- radius,offset from the wheel centre plane (outboard positive) -->
+    <tyre>199,84 205,92 216,98 233,100 252,98 267,93 279,85 286,74 289,62 289,45 283,43 283,35 289,33 289,8 283,6 283,-6 289,-8 289,-33 283,-35 283,-43 289,-45 289,-62 286,-74 279,-85 267,-93 252,-98 233,-100 216,-98 205,-92 199,-84</tyre>
+    <rim>199,85 204,91 202,96 196,96 192,89 187,74 183,56 180,34 178,8</rim>
+    <!-- radius,offset of the spokes' face -->
+    <disc>0,46 34,46 58,46 80,52 110,61 140,69 165,75 178,77 189,74</disc>
+    <spokes>6</spokes>
+    <!-- a window between two spokes: inner radius, outer radius, half width of a spoke inside and outside, corner radius -->
+    <window><inner>68</inner><outer>179</outer><spokeInner>19</spokeInner><spokeOuter>20</spokeOuter><corner>12</corner></window>
+    <spokeDepth>26</spokeDepth>
+    <cap><radius>30</radius><inner>23</inner><proud>8</proud></cap>
+    <nuts><count>4</count><circle>50</circle><radius>9</radius><length>12</length></nuts>
+    <brakeRadius>131</brakeRadius>
+    <valve>168</valve>
+  </wheel>
+
+  <interior>
+    <!-- s,h and half width of the floor from the bulkhead to the tail; the width stays inside the body, or the wheel housings where "narrow" -->
+    <floorLine>392,770 460,610 600,330 720,276 1780,276 1850,440 2560,470 2660,540 2838,548 2862,650</floorLine>
+    <floorInset>36</floorInset>
+    <seatCushion><s>1330</s><w>345</w><h>428</h><length>500</length><width>480</width><thickness>150</thickness><lean>-9</lean></seatCushion>
+    <seatBack><s>1668</s><h>752</h><height>680</height><width>470</width><thickness>120</thickness><lean>21</lean></seatBack>
+    <!-- side bolsters and the head piece of the bucket seats -->
+    <bolster><width>78</width><rise>92</rise><shoulder>540</shoulder></bolster>
+    <headPiece><width>262</width><height>150</height><out>10</out></headPiece>
+    <dash><front>470</front><rear>846</rear><top>878</top><bottom>560</bottom><halfWidth>690</halfWidth></dash>
+    <!-- dialGap: each dial's distance from the middle; dialOut, dialDrop: how far the faces stand out and sit below the middle of the hood -->
+    <binnacle><w>345</w><width>430</width><height>108</height><depth>190</depth><dialGap>96</dialGap><dialRadius>44</dialRadius><dialOut>8.5</dialOut><dialDrop>16</dialDrop><smallRadius>17</smallRadius></binnacle>
+    <!-- three extra gauges on top of the dashboard -->
+    <pod><w>40</w><gap>78</gap><radius>28</radius><depth>54</depth><s>812</s><h>918</h></pod>
+    <console><width>190</width><from>800</from><to>1560</to><top>468</top></console>
+    <steering><s>946</s><w>345</w><h>842</h><radius>174</radius><grip>15.5</grip><tilt>24</tilt><hub>46</hub></steering>
+    <eye><s>1470</s><w>345</w><h>1088</h></eye>
+    <liner>28</liner>
+    <doorCard>52</doorCard>
+    <mirrorInside><s>1010</s><h>1168</h><width>230</width><height>56</height></mirrorInside>
+    <pedals><s>620</s><h>420</h></pedals>
+    <gearKnob><s>1080</s><h>640</h><radius>25</radius></gearKnob>
+    <!-- half roll cage: s,w,h along the hoop and one rear stay, and the diagonal between the hoop's legs -->
+    <cage>
+      <radius>20</radius>
+      <hoop>1812,590,300 1812,602,560 1816,588,820 1822,520,1040 1830,440,1158 1832,340,1186 1832,0,1192</hoop>
+      <stay>1840,452,1148 2520,520,640</stay>
+      <brace>1826,498,1060 1812,-598,420</brace>
+    </cage>
+  </interior>
+
+  <!-- linear colours are worked out from these sRGB hex values -->
+  <materials>
+    <paint><color>#f3b714</color><metallic>0</metallic><roughness>0.3</roughness><coat>1</coat></paint>
+    <bonnet><color>#141517</color><metallic>0</metallic><roughness>0.36</roughness><coat>1</coat></bonnet>
+    <plastic><color>#17181a</color><metallic>0</metallic><roughness>0.62</roughness></plastic>
+    <gloss><color>#08090a</color><metallic>0</metallic><roughness>0.1</roughness><coat>1</coat></gloss>
+    <rubber><color>#0b0b0c</color><metallic>0</metallic><roughness>0.8</roughness></rubber>
+    <gapDark><color>#050505</color><metallic>0</metallic><roughness>1</roughness></gapDark>
+    <glass><color>#0f1614</color><metallic>0</metallic><roughness>0.04</roughness><alpha>0.42</alpha></glass>
+    <chrome><color>#e6e8ea</color><metallic>1</metallic><roughness>0.12</roughness></chrome>
+    <steel><color>#b9bdc0</color><metallic>0.85</metallic><roughness>0.34</roughness></steel>
+    <alloy><color>#8a6a3f</color><metallic>0.8</metallic><roughness>0.34</roughness></alloy>
+    <tyre><color>#141415</color><metallic>0</metallic><roughness>0.86</roughness></tyre>
+    <brake><color>#6c6d70</color><metallic>0.85</metallic><roughness>0.42</roughness></brake>
+    <headGlass><color>#eef4f6</color><metallic>0</metallic><roughness>0.05</roughness><alpha>0.2</alpha></headGlass>
+    <headBowl><color>#dfe3e6</color><metallic>1</metallic><roughness>0.22</roughness></headBowl>
+    <headBulb><color>#fff3d8</color><metallic>0</metallic><roughness>0.3</roughness></headBulb>
+    <tailRed><color>#a80a12</color><metallic>0</metallic><roughness>0.16</roughness><coat>1</coat></tailRed>
+    <tailPanel><color>#43060a</color><metallic>0</metallic><roughness>0.12</roughness><coat>1</coat></tailPanel>
+    <tailAmber><color>#e8780f</color><metallic>0</metallic><roughness>0.18</roughness><coat>1</coat></tailAmber>
+    <tailWhite><color>#dcdcd8</color><metallic>0</metallic><roughness>0.18</roughness><coat>1</coat></tailWhite>
+    <frontAmber><color>#f0830f</color><metallic>0</metallic><roughness>0.18</roughness><coat>1</coat></frontAmber>
+    <badge><color>#d5d7d9</color><metallic>0.4</metallic><roughness>0.35</roughness></badge>
+    <cage><color>#c8ccd2</color><metallic>0.1</metallic><roughness>0.32</roughness></cage>
+    <strap><color>#d3121c</color><metallic>0</metallic><roughness>0.6</roughness></strap>
+    <plateWhite><color>#eceae2</color><metallic>0</metallic><roughness>0.5</roughness></plateWhite>
+    <plateInk><color>#101010</color><metallic>0</metallic><roughness>0.6</roughness></plateInk>
+    <cabin><color>#1d1e20</color><metallic>0</metallic><roughness>0.85</roughness></cabin>
+    <seat><color>#1b1c1f</color><metallic>0</metallic><roughness>0.95</roughness></seat>
+    <seatCheck><color>#a3141c</color><metallic>0</metallic><roughness>0.95</roughness></seatCheck>
+    <headliner><color>#77766f</color><metallic>0</metallic><roughness>0.95</roughness></headliner>
+    <mirrorGlass><color>#c9d2d8</color><metallic>1</metallic><roughness>0.04</roughness></mirrorGlass>
+    <gauge><color>#0c0d0e</color><metallic>0</metallic><roughness>0.4</roughness></gauge>
+  </materials>
+
+  <shading>
+    <aoRays>72</aoRays>
+    <aoDistance>620</aoDistance>
+    <aoStrength>0.92</aoStrength>
+    <!-- rounds of evening out the grain that the rays leave -->
+    <aoSmooth>3</aoSmooth>
+  </shading>
+</car>

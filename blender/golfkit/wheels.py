@@ -76,7 +76,7 @@ class Wheels:
 
         def make(name, P, F, mat, look, angle):
             P = np.asarray(P, float)
-            ob = sc.sheet(name, P + [sc.mid, 0, 0], F, mat, "Wheels", lambda c: look(c - np.array([sc.mid, 0, 0])), angle)
+            ob = sc.sheet(name, P + sc.origin, F, mat, "Wheels", lambda c: look(c - sc.origin), angle)
             meshes.append(ob)
         out = lambda c: np.array([c[0], 0, c[2]])
         P, F, mat, name, ang, look = self.turned("Tyre", tyre, "tyre", segs, 28, None)
@@ -99,7 +99,7 @@ class Wheels:
         P, F, *_ = self.turned("Cap", [(0, z + cp), (ci, z + cp), (ci + 2, z + cp + 1.5), (cr - 6, z + cp - 1), (cr, z + cp - 8), (cr, z - 14)], "plastic", 40)
         make("Cap", P, F, "plastic", lambda c: np.array([0, 60.0, 0]) + out(c) * 0.5, 30)
         # badge on the cap, drawn in the wheel's own space
-        C = np.array([sc.mid, z + cp, 0.0])
+        C = sc.origin + [0, z + cp, 0]
         before = len(sc.objects)
         put = lambda V: C + np.c_[V[:, 0], V[:, 2], V[:, 1]]
         self.trim.roundel("CapBadge", put, ci * 0.92, 2.2, "plastic")
