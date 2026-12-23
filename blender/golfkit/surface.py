@@ -92,6 +92,15 @@ class Body:
                                           "roofToHatch", "hatchToTail", "tailToSide")}
         self.r_edge = Curve(c.pts(R + "cabinEdge"), 40)
         self.r_wing = Curve(c.pts(R + "hoodToSide"), 40)
+        self.cup = {k: c.n("handle." + k) for k in ("s", "h", "cupBack", "cupLength", "cupHeight", "cupDepth", "cupWall", "cupCorner")}
+        self.cup_depth = self.cup["cupDepth"]
+
+    def cup_edge(self, s, h):
+        """Distance to the edge of the pressed cup behind the door handle, negative inside."""
+        k, r = self.cup, self.cup["cupCorner"]
+        x = np.abs(s - k["s"] + k["cupBack"]) - k["cupLength"] / 2 + r
+        y = np.abs(h - k["h"]) - k["cupHeight"] / 2 + r
+        return np.hypot(np.maximum(x, 0), np.maximum(y, 0)) + np.minimum(np.maximum(x, y), 0) - r
 
     # --- the individual faces -------------------------------------------------
     def side(self, s, h):
@@ -101,7 +110,7 @@ class Body:
         w = self.section(he) - (self.plan_max - self.plan(s)) * fade
         below = self.crease_ref - he
         notch = smoothstep(below / self.crease_drop) * (1 - smoothstep((below - self.crease_drop) / self.crease_recover))
-        return w - self.crease_depth * notch
+        return w - self.crease_depth * notch - self.cup_depth * smoothstep(-self.cup_edge(s, h) / self.cup["cupWall"])
 
     def hood(self, s, w):
         at, depth, blend = self.ridge

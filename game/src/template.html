@@ -12,7 +12,7 @@
 </head>
 <body>
 <main id="game" data-screen="loading">
-  <canvas id="view" aria-label="The car on the road. Drag to look around."></canvas>
+  <canvas id="view" role="img" aria-label="The car on the road. Drag to look around."></canvas>
 
   <section id="loading" aria-live="polite">
     <h1>Golf GTI</h1>
@@ -58,7 +58,7 @@
   </div>
 
   <div id="touch" hidden>
-    <div id="steer" aria-label="Steering wheel, slide sideways">
+    <div id="steer" role="group" aria-label="Steering wheel, slide sideways">
       <svg id="wheel" viewBox="0 0 200 200" aria-hidden="true">
         <circle cx="100" cy="100" r="86" class="rim"/>
         <circle cx="100" cy="100" r="96" class="light"/>

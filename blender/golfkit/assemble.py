@@ -52,6 +52,26 @@ def assemble(cfg, scene, wheel_parts, interior):
     return root, keep, wheels, steer
 
 
+def even_out(me, values, rounds):
+    """Average each corner's shade with its neighbours along the faces, keeping the two sides of a sharp edge apart."""
+    vert = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", vert)
+    normal = np.empty(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", normal)
+    key = np.c_[vert, np.round(normal.reshape(-1, 3) * 8).astype(np.int32)]
+    node = np.unique(key, axis=0, return_inverse=True)[1].ravel()
+    start = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("loop_start", start)
+    after = np.arange(1, len(vert) + 1)
+    after[np.r_[start[1:], len(vert)] - 1] = start
+    a, b = np.r_[node, node[after]], np.r_[node[after], node]
+    count, near = np.bincount(node), np.maximum(np.bincount(a), 1)
+    shade = np.bincount(node, values) / count
+    for _ in range(rounds):
+        shade = (shade + np.bincount(a, shade[b]) / near) / 2
+    return shade[node]
+
+
 def bake_ao(cfg, objects, skip=("glass", "headGlass")):
     """Contact shading per corner, stored as the colour attribute AO."""
     import addon_utils
@@ -91,7 +111,8 @@ def bake_ao(cfg, objects, skip=("glass", "headGlass")):
         v = np.empty(len(a.data) * 4, np.float32)
         a.data.foreach_get("color", v)
         v = v.reshape(-1, 4)
-        v[:, :3] = 1 - k * (1 - np.clip(v[:, :3], 0, 1))
+        shade = even_out(o.data, np.clip(v[:, 0], 0, 1), cfg.i("shading.aoSmooth"))
+        v[:, :3] = (1 - k * (1 - shade))[:, None]
         v[:, 3] = 1
         a.data.foreach_set("color", v.ravel())
 

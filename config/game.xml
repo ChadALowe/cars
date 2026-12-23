@@ -17,7 +17,8 @@
     <groundColor>#7d7a5c</groundColor>
     <skyStrength>1.25</skyStrength>
     <exposure>1</exposure>
-    <carShadow><size>9</size><pixels>1024</pixels><softness>2.2</softness><bias>-0.0006</bias><normalBias>0.018</normalBias><distance>24</distance></carShadow>
+    <!-- "from" lists the car's materials that throw a shadow; the small and hidden parts would only cost time -->
+    <carShadow><from>paint plastic tyre steel cabin seat headliner</from><size>9</size><pixels>1024</pixels><softness>2.2</softness><bias>-0.0006</bias><normalBias>0.018</normalBias><distance>24</distance></carShadow>
   </light>
 
   <haze>
@@ -323,7 +324,8 @@
       <grass><grip>0.62</grip><drag>0.05</drag><dragPerSpeed>0.0052</dragPerSpeed></grass>
     </ground>
 
-    <air><density>1.2</density><dragArea>0.643</dragArea></air>
+    <!-- dragArea is set so the car tops out at the 191 km/h quoted for the 8-valve GTI -->
+    <air><density>1.2</density><dragArea>0.72</dragArea></air>
 
     <engine>
       <!-- rpm,Nm at full throttle -->

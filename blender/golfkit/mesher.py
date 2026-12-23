@@ -248,11 +248,15 @@ class Mesher:
         P = proj.snap(clean(spaced(clean(np.asarray(outer, float)), self.border * 1.6, True)))
         N = normals(proj.f, P)
         M = _miter(P, N)
+        M /= np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1)     # no spikes at sharp corners
         plain = np.zeros(len(P), bool) if open_edge is None else open_edge(P)
         g, n = Geo(), len(P)
         V = np.vstack([P - N * self.backing + M * 14, P - N * self.backing - M * 14])
+        for _ in range(4):                                              # and never closer to the paint than this
+            V -= normals(proj.f, V) * np.maximum(proj.f(V) + self.backing * 0.6, 0)[:, None]
         quads = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n) if not (plain[i] and plain[(i + 1) % n])]
-        return g.add(V, np.vstack([N, N]), quads)
+        g.add(V, np.vstack([N, N]), quads)
+        return g.add(V, -np.vstack([N, N]), [q[::-1] for q in quads])      # the back shows between the trims inside
 
 
 def sweep(P, N, profile, closed=False, flip=False, caps=True, close_profile=True):

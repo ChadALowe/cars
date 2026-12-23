@@ -109,6 +109,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 /* on a phone the dials sit above the wheel, or between wheel and pedals when it is turned */
 #game.with-touch #dials { right: auto; left: var(--left); bottom: calc(var(--below) + var(--wheel) + 12px); width: var(--dials); height: calc(var(--dials) * .49); }
 #game.with-touch #toast { top: auto; bottom: calc(var(--below) + var(--wheel) + var(--dials) * .49 + 24px); }
+#game.with-touch.with-gears #toast { bottom: max(var(--below) + var(--wheel) + var(--dials) * .49 + 24px, var(--below) + 272px); }
 
 /* menu */
 #panel { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; display: flex; padding: var(--above) var(--right) var(--below) var(--left); background: rgba(8, 9, 12, .55); }
@@ -142,7 +143,7 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   #touch-gas { height: clamp(116px, 40vh, 165px); }
   #touch-brake { height: clamp(96px, 32vh, 132px); }
   #game.with-touch #dials { left: 50%; transform: translateX(-50%); bottom: var(--below); }
-  #game.with-touch #toast { top: calc(var(--above) + 66px); bottom: auto; }
+  #game.with-touch #toast, #game.with-touch.with-gears #toast { top: calc(var(--above) + 66px); bottom: auto; }
   #game.with-touch #top { flex-direction: row; }
 }
 /* a phone on its side has little height */
@@ -155,6 +156,10 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   #paints label { min-height: 0; padding: 4px 2px 0; }
   .main, .plain { min-height: 48px; }
   #map { width: 84px; height: 72px; }
-  #game.with-touch #toast { top: var(--above); max-width: calc(100% - 520px); min-width: 230px; font-size: 16px; }
+  #game.with-touch #toast, #game.with-touch.with-gears #toast { top: var(--above); max-width: calc(100% - 520px); min-width: 230px; font-size: 16px; }
+}
+/* and a very small one has no room beside the map */
+@media (min-aspect-ratio: 1/1) and (max-height: 430px) and (max-width: 660px) {
+  #game.with-touch #toast, #game.with-touch.with-gears #toast { top: calc(var(--above) + 88px); max-width: min(380px, calc(100% - 32px)); }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }

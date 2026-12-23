@@ -1,16 +1,15 @@
 // The Blender model in the scene: puts body, wheels and steering wheel where the physics says, and works the lights and cabin dials.
-const NO_SHADOW = new Set(['glass', 'headGlass', 'headBulb', 'headBowl', 'plateInk', 'redStripe', 'mirrorGlass', 'gauge', 'chrome']);
-
 class CarView {
   constructor(scene, model, reflections, sun) {
     const { set, sunOnCar } = carMaterials(reflections), C = GAME.cabin;
     this.materials = set; this.sunOnCar = sunOnCar; this.sun = sun;
     this.group = new THREE.Group(); this.wheels = []; this.undersides = new THREE.Group();
+    const casting = GAME.light.carShadow.from.split(' ');
     const parts = name => {
       const holder = new THREE.Group();
       for (const { material, geometry } of model.meshes[model.nodes[name].mesh]) {
         const mesh = new THREE.Mesh(geometry, set[material]);
-        mesh.castShadow = !NO_SHADOW.has(material);
+        mesh.castShadow = casting.includes(material);
         mesh.receiveShadow = true;
         if (set[material].transparent) mesh.renderOrder = 10;
         holder.add(mesh);

@@ -75,8 +75,15 @@ class Interior:
 
     def floor(self):
         f = self.k("floor")
-        prof = [(430, 700), (520, 560), (640, f + 60), (760, f), (1950, f), (1990, f + 170), (2420, f + 180), (2440, 560), (3010, 560), (3040, 700)]
-        V = np.array([(s, w, h) for s, h in prof for w in (-690.0, 690.0)])
+        # out to the sills in front and behind, in between the rear wheel housings beside the bench
+        hc, R, narrow = self.c.n("wheelhouse.h"), self.c.n("wheelhouse.radius"), self.c.n("wheelhouse.rearInner")
+        low, high, axle = f + 170, self.k("bootFloor"), self.c.n("dimensions.wheelbase")
+        a, b = axle - math.sqrt(R ** 2 - (low - hc) ** 2), axle + math.sqrt(R ** 2 - (high - hc) ** 2)
+        wide = lambda s, h: float(self.b.side(np.array([s], float), np.array([h], float))[0]) - self.k("floorInset")
+        end = self.k("bootHalfWidth")
+        prof = [(s, h, wide(s, h)) for s, h in ((430, 700), (520, 560), (640, f + 60), (760, f), (1950, f), (1990, low), (a, low))]
+        prof += [(a + 1, low, narrow), (2420, low + 10, narrow), (2440, high, narrow), (b, high, narrow), (b + 1, high, end), (3010, high, end), (3040, 700, end)]
+        V = np.array([(s, w * k, h) for s, h, w in prof for k in (-1, 1)])
         self.sc.sheet("CabinFloor", V, grid_faces(len(prof), 2), "cabin", "Interior", (0, 0, 1), 50)
         a, b, top, wd = self.k("console.from"), self.k("console.to"), self.k("console.top"), self.k("console.width")
         self.box("Console", ((a + b) / 2, 0, (f + top) / 2), (b - a, wd, top - f), "cabin")

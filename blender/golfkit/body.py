@@ -133,6 +133,17 @@ class Shell:
     def side_window(self, key):
         return self.side.lift(self.arc(key, closed=True))
 
+    def cup_lines(self):
+        """Rings that follow the wall of the cup behind the door handle, so the mesh can bend there."""
+        k, out = self.b.cup, []
+        for into in (0, 0.33, 0.67, 1):
+            d = into * k["cupWall"]
+            a, b, r = k["cupLength"] / 2 - d, k["cupHeight"] / 2 - d, max(k["cupCorner"] - d, 4)
+            s, h = k["s"] - k["cupBack"], k["h"]
+            ring = spaced(round_corners([(s - a, h - b, r), (s + a, h - b, r), (s + a, h + b, r), (s - a, h + b, r)], self.m.corner, True), 14, True)
+            out.append(np.vstack([ring, ring[:1]]))
+        return out
+
     # build -------------------------------------------------------------------
     def build(self):
         m, sc, paint = self.m, self.sc, "paint"
@@ -144,7 +155,7 @@ class Shell:
         self.loops = dict(door=door, wing=wing, quarter=quarter, door_window=win_d, rear_window=win_q)
         parts = {
             "Wing": m.panel(self.wing, wing, lines=lines_n),
-            "Door": m.panel(self.side, door, [win_d], lines=lines_c),
+            "Door": m.panel(self.side, door, [win_d], lines=lines_c + self.cup_lines()),
             "Quarter": m.panel(self.corner, quarter, [win_q], lines=lines_c, open_edge=centre),
         }
         hinge = {"Door": (505.0, 780.0, 640.0)}

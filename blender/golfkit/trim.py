@@ -41,7 +41,7 @@ class Trim:
     def build(self):
         for part in (self.gutters, self.arches, self.skirts, self.strips, self.front_bumper, self.rear_bumper, self.grille,
                      self.tail_lamps, self.plate, self.badges, self.mirrors, self.handles, self.vents, self.cowl, self.wipers,
-                     self.roof_bits, self.exhaust, self.fuel_flap, self.underbody):
+                     self.roof_bits, self.exhaust, self.fuel_flap, self.underbody, self.wheelhouses):
             part()
 
     # ---------------------------------------------------------------- edges
@@ -293,6 +293,10 @@ class Trim:
         ww, hh = np.meshgrid(np.linspace(-w1, w1, 21), np.array([h0, h1]), indexing="ij")
         B, _ = self.face(ww.ravel(), hh.ravel(), back)
         self.sc.sheet("GrilleBack", B, grid_faces(21, 2), "gapDark", "Trim", (-1, 0, 0))
+        # closed in all round as well, so no daylight shows over or under the back
+        rim = [self.face(flat[:, 0], flat[:, 1], d)[0] for d in (self.c.n(g + "tray"), back)]
+        self.sc.sheet("GrilleTray", np.stack(rim, 1).reshape(-1, 3), grid_faces(len(flat), 2, wrap_rows=True), "gapDark", "Trim",
+                      lambda p: np.array([0, -p[1], c[2] - p[2]]))
         lw, lh, bez, lens, bowl, dome = (self.c.n(g + "lamp." + k) for k in ("w", "h", "bezel", "lens", "bowlDepth", "dome"))
         tall = self.c.n(g + "slatHeight")
         geo_v, geo_f, base = [], [], 0
@@ -522,7 +526,8 @@ class Trim:
 
     def handles(self):
         H = "handle."
-        s, h, L, T, proud, cl, ch = (self.c.n(H + k) for k in ("s", "h", "length", "height", "proud", "cupLength", "cupHeight"))
+        s, h, L, T, proud = (self.c.n(H + k) for k in ("s", "h", "length", "height", "proud"))
+        self.b.cup_depth, depth = 0, self.b.cup_depth                # the bar bridges the cup in the door
         line = np.c_[np.linspace(s - L / 2, s + L / 2, 13), np.full(13, h)]
         P = self.sh.side.lift(line)
         N = normals(self.b.cabin, P)
@@ -532,16 +537,13 @@ class Trim:
         V = V.reshape(13, 6, 3)
         V = P[:, None] + (V - P[:, None]) * np.stack([ends, ends, ends * 0 + 1], -1)[:, None]
         self.pair("Handle", V.reshape(-1, 3), F, "plastic", angle=40)
-        cup = self.sh.side.lift(spaced(round_corners([(s - 28 - cl / 2, h - ch / 2, 22), (s - 28 + cl / 2, h - ch / 2, 22), (s - 28 + cl / 2, h + ch / 2, 22), (s - 28 - cl / 2, h + ch / 2, 22)], 6), 18, True))
-        g = self.m.panel(self.sh.side, cup, gap=0, flange=0, offset=0.7, edge=60, rows=())
-        self.sc.smooth("HandleCup_L", g, "plastic", "Trim")
-        self.sc.smooth("HandleCup_R", g.mirrored(), "plastic", "Trim")
         C = self.sh.side.lift(np.array([[self.c.n(H + "lock"), h]]))
         N = normals(self.b.cabin, C)
         put = self.frame_at(C[0] + N[0] * proud, N[0], (1, 0, 0))
         V, F = lathe([(0, 1.4), (8, 1.4), (10, 0), (10, -3)], 16)
         for tag, k in (("_L", 1), ("_R", -1)):
             self.sc.sheet("DoorLock" + tag, put(V) * [1, k, 1], F, "chrome", "Trim", N[0] * [1, k, 1])
+        self.b.cup_depth = depth
 
     def vents(self):
         v = "vents."
@@ -566,8 +568,20 @@ class Trim:
         foot = lambda s: self.sh.b._slope(s, w, self.b.screen_foot, self.b.screen_head, self.b.screen_bow, self.b.screen_bulge)[0]
         rows = [np.c_[sh - tuck, w, self.b.hood(sh - tuck, w) - drop], np.c_[sh + 6, w, self.b.hood(sh, w) - drop],
                 np.c_[(sh + sc) / 2 + 4, w, np.minimum(self.b.hood(sh, w), foot((sh + sc) / 2)) - drop * 0.6], np.c_[sc + 8, w, foot(sc + 8) - under]]
+        for _ in range(4):                                     # its ends follow the pillars down instead of poking through
+            rows[-1] -= normals(self.b.cabin, rows[-1]) * np.maximum(self.b.cabin(rows[-1]) + under, 0)[:, None]
         G = np.stack(rows, 1)
         self.sc.sheet("Cowl", G.reshape(-1, 3), grid_faces(*G.shape[:2]), "plastic", "Trim", (0, 0, 1), 60)
+        # the small corner between wing, windscreen pillar and door, filled from just below
+        grow, sink = self.c.n("cowl.cornerGrow"), self.c.n("cowl.cornerSink")
+        P = np.vstack([self.sh.top_nose.lift(np.array([self.c.pts("outlines.wingRear")[1]], float)),
+                       self.sh.screen_view.lift(np.array([self.c.pts("outlines.pillarFoot")[-1]], float)),
+                       self.sh.side.lift(self.sh.gutter_line[:1])])
+        n = np.cross(P[1] - P[0], P[2] - P[0])
+        n *= np.sign(n[2]) / np.linalg.norm(n)
+        P = P.mean(0) + (P - P.mean(0)) * grow - n * sink
+        for tag, k in (("_L", 1), ("_R", -1)):
+            self.sc.sheet("ScreenCorner" + tag, P * [1, k, 1], [(0, 1, 2)], "paint", "Body", (0, 0, 1))
 
     def wipers(self):
         lift, blade = self.c.n("wipers.lift"), self.c.n("wipers.blade")
@@ -634,6 +648,24 @@ class Trim:
         N = normals(self.b.cabin, P)
         V, F = sweep(P, N, [(-1.3, 0.5), (1.3, 0.5)], closed=True, close_profile=False)
         self.sc.sheet("FuelFlap", V * FLIP, F, "gapDark", "Trim", (0, -1, 0))
+
+    def wheelhouses(self):
+        """Closed housing over each wheel: dark towards the wheel, trimmed towards the cabin at the back."""
+        q = {k: self.c.n("wheelhouse." + k) for k in ("radius", "h", "low", "frontInner", "rearInner", "inset", "wall")}
+        for name, cs, inner, sides in (("Front", 0.0, q["frontInner"], ((0, "gapDark", -1),)),
+                                       ("Rear", self.c.n("dimensions.wheelbase"), q["rearInner"], ((0, "gapDark", -1), (q["wall"], "cabin", 1)))):
+            for grow, mat, way in sides:
+                R, a = q["radius"] + grow, np.linspace(0, np.pi, 17)
+                line = np.vstack([[(cs - R, q["low"])], np.c_[cs - R * np.cos(a), q["h"] + R * np.sin(a)], [(cs + R, q["low"])]])
+                n = len(line)
+                out = self.b.side(line[:, 0], line[:, 1]) - q["inset"]
+                roof = np.stack([np.c_[line[:, 0], w, line[:, 1]] for w in (np.full(n, inner - grow), out)], 1).reshape(-1, 3)
+                wall = np.c_[line[:, 0], np.full(n, inner - grow), line[:, 1]]
+                for tag, k in (("_L", 1), ("_R", -1)):
+                    self.sc.sheet(f"Wheelhouse{name}{mat}{tag}", roof * [1, k, 1], grid_faces(n, 2), mat, "Underside",
+                                  lambda c, cs=cs, way=way: way * np.array([c[0] - cs, 0, max(c[2] - q["h"], 0)]), 60)
+                    self.sc.sheet(f"WheelhouseWall{name}{mat}{tag}", wall * [1, k, 1], [(i, i + 1, n - 2 - i, n - 1 - i) for i in range(n // 2 - 1)] + [(n // 2 - 1, n // 2, n // 2 + 1)], mat, "Underside",
+                                  (0, -k * way, 0), 60)
 
     def underbody(self):
         u = "underbody."

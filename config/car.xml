@@ -207,6 +207,8 @@
     <slatHeight>9</slatHeight>
     <inset>16</inset>
     <back>70</back>
+    <!-- how far behind the grille its closed tray starts; it ends at "back" -->
+    <tray>26</tray>
     <lamp><w>564</w><h>670</h><bezel>99</bezel><lens>89</lens><bowlDepth>62</bowlDepth><dome>16</dome></lamp>
   </grille>
 
@@ -256,9 +258,13 @@
     <length>236</length>
     <height>36</height>
     <proud>22</proud>
+    <!-- the cup pressed into the door behind the handle; its middle sits "cupBack" ahead of the handle's -->
+    <cupBack>28</cupBack>
     <cupLength>112</cupLength>
     <cupHeight>92</cupHeight>
-    <cupDepth>14</cupDepth>
+    <cupDepth>17</cupDepth>
+    <cupWall>20</cupWall>
+    <cupCorner>30</cupCorner>
     <lock>1672</lock>
   </handle>
 
@@ -287,7 +293,9 @@
     <endShift>24</endShift>
     <endFrom>330</endFrom>
   </spoiler>
-  <cowl><drop>13</drop><tuck>26</tuck><underScreen>6</underScreen></cowl>
+  <cowl><drop>13</drop><tuck>26</tuck><underScreen>6</underScreen><cornerGrow>1.25</cornerGrow><cornerSink>2</cornerSink></cowl>
+  <!-- closed housings over the wheels; "h" is where their round part begins -->
+  <wheelhouse><radius>372</radius><h>322</h><low>226</low><frontInner>455</frontInner><rearInner>585</rearInner><inset>20</inset><wall>4</wall></wheelhouse>
   <underbody><h>226</h><halfWidth>468</halfWidth><sillHalfWidth>748</sillHalfWidth><front>-610</front><rear>3000</rear></underbody>
   <exhaust><w>522</w><h>243</h><radius>30</radius><s>3112</s><length>240</length></exhaust>
   <fuelFlap><s>2650</s><h>842</h><size>148</size><corner>34</corner></fuelFlap>
@@ -313,6 +321,10 @@
 
   <interior>
     <floor>262</floor>
+    <!-- how far the floor stays inside the body's side; the boot has its own height and width -->
+    <floorInset>34</floorInset>
+    <bootFloor>560</bootFloor>
+    <bootHalfWidth>690</bootHalfWidth>
     <seatCushion><s>1330</s><w>365</w><h>520</h><length>520</length><width>500</width><thickness>190</thickness></seatCushion>
     <seatBack><s>1660</s><h>880</h><height>640</height><width>490</width><thickness>150</thickness><lean>22</lean></seatBack>
     <headrest><s>1802</s><h>1228</h><width>270</width><height>150</height><thickness>85</thickness></headrest>
@@ -375,5 +387,7 @@
     <aoRays>72</aoRays>
     <aoDistance>620</aoDistance>
     <aoStrength>0.92</aoStrength>
+    <!-- rounds of evening out the grain that the rays leave -->
+    <aoSmooth>3</aoSmooth>
   </shading>
 </car>

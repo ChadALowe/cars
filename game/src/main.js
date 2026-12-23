@@ -185,6 +185,8 @@ async function start(saved) {
   ui.drawMap(track);
   toGrid();
   await tell('Warming up');
+  layout();
+  view.setInside(true); render(1 / 60);                       // draw every view's parts once, so the first change of view doesn't stutter
   go('start');
   render(1 / 60);
   requestAnimationFrame(time => { last = time; requestAnimationFrame(frame); });
