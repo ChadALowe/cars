@@ -9,14 +9,21 @@ from golfkit.wheels import Wheels as Shared
 
 
 class Wheels(Shared):
+    RIM, CAP, NUT = "steel", "gloss", "steel"                                      # what these are made of
+    START, NUTS_AT = 0.0, 0.5                                                       # degrees of the first pair of spokes, and where the nuts are between one pair and the next
+
     def __init__(self, cfg, scene, trim):
         super().__init__(cfg, scene, trim)
         n = lambda k: cfg.n("wheel.spokes." + k)
         self.pairs, self.r0, self.r1 = cfg.i("wheel.spokes.pairs"), n("inner"), n("outer")
+        self.start = math.radians(self.START)
+        self.measure()
+
+    def measure(self):
         # by radius: how far a spoke's middle is from the middle of its pair, and half its width
         reach = [self.r0, self.r1]
-        self.apart = lambda r: np.interp(r, reach, cfg.nums("wheel.spokes.apart"))
-        self.half = lambda r: np.interp(r, reach, cfg.nums("wheel.spokes.half"))
+        self.apart = lambda r: np.interp(r, reach, self.c.nums("wheel.spokes.apart"))
+        self.half = lambda r: np.interp(r, reach, self.c.nums("wheel.spokes.half"))
 
     def windows(self):
         """Outlines of the openings between the pairs and inside each pair."""
@@ -50,7 +57,7 @@ class Wheels(Shared):
         pts += [circle(r, k) for r, k in self.c.pts("wheel.rings")]
         r = np.arange(self.r0 + 8, self.r1 - 4, 14.0)
         for k in range(self.pairs):                                                # points along the middle of every spoke
-            t = 2 * math.pi * k / self.pairs
+            t = 2 * math.pi * k / self.pairs + self.start
             u, v = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
             pts += [np.sqrt(r ** 2 - self.apart(r) ** 2)[:, None] * u + (self.apart(r) * way)[:, None] * v for way in (1, -1)]
         co, _, faces, _, _, _ = delaunay_2d_cdt([Vector(p) for p in np.vstack(pts)], edges, [], 0, 1e-4, True)
@@ -85,16 +92,16 @@ class Wheels(Shared):
 
         def turned(name, prof, mat, look, angle, n=segs):
             make(name, *self.turned(name, prof, mat, n)[:2], mat, look, angle)
-        for part, mat, angle in (("tyre", "tyre", 28), ("rim", "steel", 34), ("barrel", "steel", 60), ("brake", "brake", 30), ("hat", "gloss", 30), ("backing", "gapDark", 30), ("cap", "gloss", 30)):
+        for part, mat, angle in (("tyre", "tyre", 28), ("rim", self.RIM, 34), ("barrel", self.RIM, 60), ("brake", "brake", 30), ("hat", "gloss", 30), ("backing", "gapDark", 30), ("cap", self.CAP, 30)):
             turned(part.capitalize(), self.c.pts(f"wheel.{part}.section"), mat, away(*self.c.nums(f"wheel.{part}.awayFrom")), angle)
         (P, F), (Q, G), holes = self.spokes(segs)
         make("Spokes", P, F, "alloy", lambda c: np.array([0, 1.0, 0]), 34)
         make("SpokeWalls", Q, G, "alloy", lambda c: self._to_hole(c, holes), 40)
         n, (ring, r, a, b) = self.c.i("wheel.nuts.count"), (self.c.n("wheel.nuts." + k) for k in ("circle", "radius", "from", "to"))
         for i in range(n):
-            t = 2 * math.pi * (i + 0.5) / n
+            t = 2 * math.pi * (i + self.NUTS_AT) / n + self.start
             C = np.array([ring * math.cos(t), 0, ring * math.sin(t)])
             q = np.linspace(0, 2 * math.pi, 6, endpoint=False)
             V = np.vstack([np.c_[np.cos(q) * k, np.full(6, z), np.sin(q) * k] + C for k, z in ((r, a), (r, b - 2), (r * 0.75, b))])
-            make(f"Nut{i}", V, grid_faces(3, 6, wrap_cols=True) + [tuple(range(12, 18))], "steel", lambda c, C=C: c - C - [0, a, 0], 40)
+            make(f"Nut{i}", V, grid_faces(3, 6, wrap_cols=True) + [tuple(range(12, 18))], self.NUT, lambda c, C=C: c - C - [0, a, 0], 40)
         return meshes

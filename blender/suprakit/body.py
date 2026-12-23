@@ -18,13 +18,14 @@ class Body:
         self.fold_line, self.fold_slope, self.fold_soft, self.fold_fade = Curve(c.pts(F + "line"), 40), c.n(F + "slope"), c.n(F + "soft"), c.nums(F + "fade")
         self.calm = self._canopy()
         self.lip()
-        self.hatch = Curve(c.pts("outlines.hatchSide"), 20)
-        self.smooth_from, self.smooth_to, self.smooth_ease, self.smooth_blend = (c.n(S + "side.hatch." + k) for k in ("from", "to", "ease", "blend"))
         self.skin = {"side": self._skin("side", ("u1",), self.beside_hatch())}
         self.skin["front"] = self._skin("front", ("u0",), self.joined())
         self.skin["noseBumper"], self.skin["tailBumper"] = self._skin("noseBumper", ("u0",)), self._skin("tailBumper", ("u1",))
         self.bonnet = self._bonnet()
-        self.pressed = Pressings(c, self)
+        self.pressed = self.pressings()
+
+    def pressings(self):
+        return Pressings(self.c, self)
 
     def along(self, *s):
         """Places round the car, in millimetres from the middle of the nose, of these s on its side."""
@@ -58,6 +59,8 @@ class Body:
 
     def beside_hatch(self):
         """Points of the canopy just inside the hatch's shut line, where the side has to run into it."""
+        self.hatch = Curve(self.c.pts("outlines.hatchSide"), 20)
+        self.smooth_from, self.smooth_to, self.smooth_ease, self.smooth_blend = (self.c.n("surface.side.hatch." + k) for k in ("from", "to", "ease", "blend"))
         s = np.arange(self.smooth_from, self.smooth_to + 1, 25.0)
         P = np.vstack([np.c_[s, self.hatch(s) - x] for x in self.c.nums("surface.side.hatch.inside")])
         return np.stack(self.ring.chart(np.c_[P, self.canopy(P[:, 0], P[:, 1])[0]]), 1)
@@ -97,11 +100,13 @@ class Body:
         over = self.lip_over(w)
         return z + k * over, zs + dk * over, zw - dk * self.lip_s.slope(w) * over + k * self.lip_over.slope(w)
 
+    RIM = ("bonnetFront", "bonnetLamp", "bonnetSide")                         # where the bonnet meets the skin
+
     def _bonnet(self):
         """Fitted to its own lines and, round the shut line, to the skin, so that the two run into each other."""
         P, pull = self.lines("bonnet")
         a, b, half, lap = (self.c.n("surface.bonnet." + k) for k in ("from", "to", "halfWidth", "overlap"))
-        rim = spaced(np.vstack([np.array(self.c.pts("outlines." + k), float)[:, :2] for k in ("bonnetFront", "bonnetLamp", "bonnetSide")]), 25)
+        rim = spaced(np.vstack([np.array(self.c.pts("outlines." + k), float)[:, :2] for k in self.RIM]), 25)
         d = np.gradient(rim, axis=0)
         n = np.c_[-d[:, 1], d[:, 0]] / np.linalg.norm(d, axis=1, keepdims=True)
         Q = np.vstack([rim + n * x for x in (-lap, -lap / 2, 0, lap / 2, lap)])
@@ -254,10 +259,11 @@ class Pressings:
 
 class Shell:
     """Every painted panel and pane, cut from the body along the outlines of the settings."""
+    BODY = Body
 
     def __init__(self, cfg, mesher, scene):
         self.c, self.m, self.sc = cfg, mesher, scene
-        self.b = b = Body(cfg)
+        self.b = b = self.BODY(cfg)
         n = lambda k: cfg.n("projections." + k)
         self.nose, self.chin, self.flank, self.rump = (Round(b, k) for k in ("nose", "noseBumper", "cabin", "tailBumper"))
         self.side, self.side_nose = Flank(b.cabin, n("sideFrom")), Flank(b.nose, n("sideFrom"))
@@ -437,6 +443,10 @@ class Shell:
     def smaller(self, proj, loop, d):
         return proj.lift(self.even(self.inset(proj.flat(loop), d), True))
 
+    def within(self, proj, loop, d):
+        """What a border of this width leaves open inside an outline on the body, flat."""
+        return self.inset(proj.flat(loop), d)
+
     def level(self, proj, t0, t1):
         """Lines along the car at the heights of the settings, so that the mesh follows the body's bends and highlights stay clean."""
         t = np.arange(t0, t1, 45.0)
@@ -451,8 +461,8 @@ class Shell:
             out += [q, q * [-1, 1]]
         return out
 
-    def build(self):
-        m, sc = self.m, self.sc
+    def panels(self):
+        """The outlines of all panels, then what is made of them: name, projection, outline, holes, plain edges, mesh lines. First those that come in pairs."""
         L = self.loops = dict(bonnet=self.bonnet_loop(), lamp=self.lamp_loop(), wing=self.wing_loop(), chin=self.chin_loop(), door=self.door_loop(), window=self.window_loop(), side=self.side_loop(), sill=self.sill_loop(),
                               roof=self.roof_loop(), hatch=self.hatch_loop(), tail_lamp=self.tail_lamp_loop(), rump=self.rump_loop(), screen=self.screen_loop())
         flip = np.array([1.0, -1, 1])
@@ -464,8 +474,11 @@ class Shell:
                  ("Side", self.flank, L["side"], (), self.on_seam, self.level(self.flank, 2100, end)), ("Sill", self.flank, L["sill"], (L["intake"],), None, self.ear_lines()))
         single = (("BumperFront", self.chin, L["chin"], (L["mouth"], L["duct"], L["duct"] * flip), None, self.hollow_lines()), ("BumperRear", self.rump, L["rump"], (L["plate"],), None, ()),
                   ("Bonnet", self.bonnet, L["bonnet"], (), None, ()), ("Roof", self.top, L["roof"], (), self.on_seam, ()), ("Hatch", self.hatch, L["hatch"], (L["glass"],), None, ()))
-        dark = Geo()
-        for both, group in ((True, pairs), (False, single)):
+        return pairs, single
+
+    def build(self):
+        m, sc, dark = self.m, self.sc, Geo()
+        for both, group in zip((True, False), self.panels()):
             for name, proj, loop, holes, plain, lines in group:
                 fine = self.c.n("mesh.fineEdge") if name == "Sill" else self.c.n("mesh.bumperEdge") if name.startswith("Bumper") else None
                 g, back = m.panel(proj, loop, holes, open_edge=plain, lines=lines, edge=fine), m.backing_strip(proj, loop, lambda P: self.free(P) | (plain(P) if plain else False))
@@ -477,11 +490,11 @@ class Shell:
         sc.smooth("ShutLines", dark, "gapDark", "Body", quads=False)
         self.glazing()
 
-    def side_panes(self):
+    def side_panes(self, frame="sideFrame"):
         """The door's window and the quarter window: what the black frame leaves open, split by the pillar behind the door."""
-        whole = self.inset(self.flank.flat(self.loops["window"]), self.c.n("outlines.sideFrame"))
-        (a, b), (low, high), lean = self.c.nums("outlines.pillarB.at"), self.c.nums("outlines.pillarB.heights"), self.c.n("outlines.pillarB.lean")
-        cut = [self.flank.flat(self.side.lift(np.array([(s, low), (s + lean, high)]))) for s in (a, b)]
+        whole = self.within(self.flank, self.loops["window"], self.c.n("outlines." + frame))
+        at, (low, high), lean = (self.c.nums("outlines.pillarB." + q) for q in ("at", "heights", "lean"))
+        cut = [self.flank.flat(self.side.lift(np.array([(s, low), (s + x, high)]))) for s, x in zip(at, lean * 2)]
         out = []
         for (p, q), sign in zip(cut, (-1, 1)):
             n = np.array([-(q - p)[1], (q - p)[0]]) * -sign                       # points to the side of the line that stays

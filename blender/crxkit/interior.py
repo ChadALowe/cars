@@ -26,6 +26,7 @@ def tube(points, radius, bend=0.0, sides=10, step=60.0):
 class Interior(Shared):
     spokes = (0, 180, 270)
     floor_faces = (0.3, 0, 1)                                 # up, and backwards at the bulkhead
+    FLOOR = "cabin"                                           # what covers the floor
 
     def build(self):
         self.liner()
@@ -96,10 +97,14 @@ class Interior(Shared):
         beside = np.hypot(rows[:, 0] - axle, np.maximum(rows[:, 1] - hc, 0)) < R + 14
         w = np.where(beside, np.minimum(w, narrow), w)
         V = np.array([(s, k * x, h) for (s, h), x in zip(rows, w) for k in (-1, 1)])
-        self.sc.sheet("CabinFloor", V, grid_faces(len(rows), 2), "cabin", "Interior", self.floor_faces, 50)
+        self.sc.sheet("CabinFloor", V, grid_faces(len(rows), 2), self.FLOOR, "Interior", self.floor_faces, 50)
         a, b, top, wd = (self.k("console." + k) for k in ("from", "to", "top", "width"))
         f = rows[:, 1].min()
         self.box("Console", ((a + b) / 2, 0, (f + top) / 2), (b - a, wd, top - f), "cabin")
+        self.gear_lever(top)
+
+    def gear_lever(self, top):
+        """A bright ball over a rubber boot that stands on the console."""
         ks, kh, kr = (self.k("gearKnob." + q) for q in ("s", "h", "radius"))
         look = lambda c: c - [ks, 0, min(c[2], kh)]
         ball = [(kr * math.sin(x), kr * math.cos(x)) for x in np.linspace(0.02, 2.75, 9)]

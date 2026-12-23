@@ -23,10 +23,13 @@ def empty(name, col, loc=(0, 0, 0), parent=None, size=0.2):
     return e
 
 
-def assemble(cfg, scene, wheel_parts, interior, name):
+def assemble(cfg, scene, wheel_parts, interior, name, calipers=None):
+    """`calipers`: by corner (FL, FR, RL, RR), what stands still beside each wheel, modelled about the wheel's middle."""
+    calipers = calipers or {}
     col = scene.collection("Wheels")
     root = empty(name, scene.collection("Rig"), size=1.0)
-    keep = [o for o in scene.objects if o not in wheel_parts and o not in interior.steering]
+    apart = [*wheel_parts, *interior.steering, *calipers.values()]
+    keep = [o for o in scene.objects if o not in apart]
     wheel = join(wheel_parts, "Wheel")
     R = cfg.n("wheel.tyreRadius") / 1000
     wb = cfg.n("dimensions.wheelbase") / 2000
@@ -39,6 +42,11 @@ def assemble(cfg, scene, wheel_parts, interior, name):
         o.name = name
         o.location = (side * cfg.n("dimensions." + track) / 2000, y, R)
         o.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
+        o.parent = root
+        wheels.append(o)
+    for corner, o in calipers.items():
+        o.name = o.data.name = "Caliper_" + corner
+        o.location = bpy.data.objects["Wheel_" + corner].location
         o.parent = root
         wheels.append(o)
     steer = join(interior.steering, "SteeringWheel")
@@ -72,8 +80,8 @@ def even_out(me, values, rounds):
     return shade[node]
 
 
-def bake_ao(cfg, objects, skip=("glass", "headGlass")):
-    """Contact shading per corner, stored as the colour attribute AO."""
+def bake_ao(cfg, objects, skip=("glass", "headGlass"), plain=()):
+    """Contact shading per corner, stored as the colour attribute AO. The materials `skip` are left out of it; `plain` ones cast it but take none."""
     import addon_utils
     addon_utils.enable("cycles")
     sc = bpy.context.scene
@@ -112,6 +120,12 @@ def bake_ao(cfg, objects, skip=("glass", "headGlass")):
         a.data.foreach_get("color", v)
         v = v.reshape(-1, 4)
         shade = even_out(o.data, np.clip(v[:, 0], 0, 1), cfg.i("shading.aoSmooth"))
+        bare = [i for i, m in enumerate(o.data.materials) if m.name in plain]
+        if bare:
+            mat, corners = (np.empty(len(o.data.polygons), np.int32) for _ in range(2))
+            o.data.polygons.foreach_get("material_index", mat)
+            o.data.polygons.foreach_get("loop_total", corners)
+            shade[np.repeat(np.isin(mat, bare), corners)] = 1
         v[:, :3] = (1 - k * (1 - shade))[:, None]
         v[:, 3] = 1
         a.data.foreach_set("color", v.ravel())

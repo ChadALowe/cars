@@ -598,6 +598,11 @@
   <dials>
     <order>revs speed</order>
     <camLamp>VTEC</camLamp>
+    <!-- the dials' colours; lampDark and lampLit are those of the word -->
+    <look>
+      <face>#070708</face><faceMiddle>#18191c</faceMiddle><rim>#4a4c51</rim><figures>#f3f2ed</figures><unitColor>#c3c5c8</unitColor>
+      <needle>#ff4a1f</needle><hub>#1b1c1f</hub><red>#d3121c</red><lampDark>#33353a</lampDark><lampLit>#ff5030</lampLit>
+    </look>
     <!-- the scale of a boost gauge; empty = it has none -->
     <boost></boost>
     <kmh><unit>km/h</unit><under>km/h</under><top>240</top><major>20</major><minor>10</minor><figure>40</figure><figureSize>0.22</figureSize><redFrom>999</redFrom></kmh>
@@ -614,19 +619,21 @@
 
   <!--
     Lists of materials for the game. shadowFrom: they throw a shadow; the small and hidden parts would only cost time.
-    undersideOf: panels whose backs can be seen from the driver's seat. brighten: lit more strongly when sitting inside.
+    undersideOf: panels whose backs can be seen from the driver's seat. brighten: lit more strongly when sitting inside. wheels: the wheels' material, which
+    takes on the look of the one a paint names below.
   -->
   <drawing>
     <shadowFrom>paint bonnet plastic gloss tyre alloy cabin seat headliner</shadowFrom>
     <undersideOf>paint bonnet plastic gloss</undersideOf>
     <brighten>cabin seat seatCheck headliner rubber gauge cage</brighten>
+    <wheels>alloy</wheels>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start. The bonnet stays black -->
   <paints>
-    <yellow><name>Yellow</name><color>#f3b714</color><metallic>0</metallic><roughness>0.3</roughness></yellow>
-    <white><name>White</name><color>#e2e2dc</color><metallic>0</metallic><roughness>0.32</roughness></white>
-    <red><name>Red</name><color>#b0101a</color><metallic>0</metallic><roughness>0.32</roughness></red>
-    <teal><name>Teal</name><color>#0b6f72</color><metallic>0.35</metallic><roughness>0.36</roughness></teal>
+    <yellow><name>Yellow</name><color>#f3b714</color><metallic>0</metallic><roughness>0.3</roughness><wheels>alloy</wheels></yellow>
+    <white><name>White</name><color>#e2e2dc</color><metallic>0</metallic><roughness>0.32</roughness><wheels>alloy</wheels></white>
+    <red><name>Red</name><color>#b0101a</color><metallic>0</metallic><roughness>0.32</roughness><wheels>alloy</wheels></red>
+    <teal><name>Teal</name><color>#0b6f72</color><metallic>0.35</metallic><roughness>0.36</roughness><wheels>alloy</wheels></teal>
   </paints>
 </car>

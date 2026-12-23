@@ -22,6 +22,8 @@ class CarView {
     for (const name of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
       const pivot = new THREE.Group(), axle = new THREE.Group(), at = model.nodes[name].at;
       axle.add(parts(name)); pivot.add(axle); pivot.position.fromArray(at);
+      const caliper = name.replace('Wheel', 'Caliper');
+      if (model.nodes[caliper]) pivot.add(parts(caliper));      // follows the wheel but does not spin
       this.group.add(pivot);
       this.wheels.push({ pivot, axle, height: at[1] });
     }
@@ -51,14 +53,14 @@ class CarView {
 
   makeDials() {
     const I = this.spec.interior, size = this.spec.dimensions, b = I.binnacle, big = b.dialRadius * MM, y = (I.dash.top + b.height / 2 - b.dialDrop - size.lowered) * MM, z = (size.wheelbase / 2 - I.dash.rear - b.dialOut - GAME.cabin.dialLift) * MM;
-    const group = new THREE.Group(), out = {}, F = GAME.dials, C = GAME.cabin, [thick, thin] = F.needleWide;
-    const paint = new THREE.MeshBasicMaterial({ color: GAME.dials.needle });
+    const group = new THREE.Group(), out = {}, F = GAME.dials, C = GAME.cabin, { look } = this.spec.dials, [thick, thin] = F.needleWide;
+    const paint = new THREE.MeshBasicMaterial({ color: look.needle });
     const add = (name, r) => {
       const needle = new Shape(), hub = new Shape();
       needle.quad([[-r * thick, -r * F.needleTail, 0], [r * thick, -r * F.needleTail, 0], [r * thin, r * F.needleTip, 0], [-r * thin, r * F.needleTip, 0]]);
       hub.bar([[0, 0, 0, r * F.hubSize], [0, 0, C.hubThick * MM, r * F.hubSize]], 16, { capped: true });
       const dial = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ transparent: true }));
-      const hand = new THREE.Mesh(needle.geometry(), paint), cap = new THREE.Mesh(hub.geometry(), new THREE.MeshBasicMaterial({ color: F.hub }));
+      const hand = new THREE.Mesh(needle.geometry(), paint), cap = new THREE.Mesh(hub.geometry(), new THREE.MeshBasicMaterial({ color: look.hub }));
       hand.position.z = C.needleLift * MM; cap.position.z = C.hubLift * MM;
       dial.add(face, hand, cap); group.add(dial);
       out[name] = { face, hand };
@@ -89,14 +91,14 @@ class CarView {
 
   // Redraw the cabin dial faces, for km/h or mph. A rev counter with a lamp for the second camshaft has a face with it dark and one with it lit.
   setFaces(units) {
-    const size = GAME.cabin.dialPixels, word = this.spec.dials.camLamp;
+    const size = GAME.cabin.dialPixels, { camLamp: word, look } = this.spec.dials;
     for (const name of ['speed', 'revs', ...this.small]) {
       const dial = this.dials[name], spec = dialSpec(this.spec.dials, name, units), lamp = name === 'revs' && word;
       for (const old of dial.looks || []) old.dispose();
       dial.looks = (lamp ? [false, true] : [false]).map(lit => {
         const [canvas, g] = makeCanvas(size, size), texture = new THREE.CanvasTexture(canvas);
-        drawDial(g, size / 2, size / 2, size / 2, spec, spec.unit, GAME.dials.labelAt);
-        if (lamp) drawCamLamp(g, size / 2, size / 2, size / 2, word, lit);
+        drawDial(g, size / 2, size / 2, size / 2, spec, look, spec.unit, GAME.dials.labelAt);
+        if (lamp) drawCamLamp(g, size / 2, size / 2, size / 2, word, lit, look);
         texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = GAME.quality.anisotropy;
         return texture;
       });
@@ -107,7 +109,11 @@ class CarView {
 
   show(on) { this.group.visible = on; }
 
-  setPaint({ color, metallic, roughness }) { const M = this.materials.paint; M.color.set(color); M.metalness = metallic; M.roughness = roughness; }
+  // The wheels take on the look of the material that the paint names.
+  setPaint(paint) {
+    const { materials, drawing } = this.spec;
+    for (const [name, look] of [['paint', paint], [drawing.wheels, materials[paint.wheels]]]) { const M = this.materials[name]; M.color.set(look.color); M.metalness = look.metallic; M.roughness = look.roughness; }
+  }
 
   setInside(inside) {
     const C = GAME.cabin, M = this.materials;

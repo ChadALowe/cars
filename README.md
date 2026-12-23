@@ -1,7 +1,7 @@
-# Golf GTI, CR-X and Supra drive
+# Golf GTI, CR-X, Supra and Integra drive
 
-Three cars modelled in Blender from scale drawings, and a driving game to take them out in: a Volkswagen Golf GTI (Mk2, three doors, 1990),
-a street-tuned Honda CR-X with a VTEC engine (1990) and a tuned Toyota Supra twin turbo (2000).
+Four cars modelled in Blender from scale drawings, and a driving game to take them out in: a Volkswagen Golf GTI (Mk2, three doors, 1990),
+a street-tuned Honda CR-X with a VTEC engine (1990), a tuned Toyota Supra twin turbo (2000) and a Honda Integra Type R with a big rear wing (DC5, 2002).
 
 **Play:** open `index.html` in a browser, on a phone or a computer. It is one file and works offline.
 Pick the car and its paint on the start screen. While driving, the pause button has "Change car".
@@ -32,14 +32,16 @@ They feel different:
   camshaft: more pull, another sound, and the VTEC light in the rev counter. Lift off up there and the exhaust pops.
 - The Supra has about 400 hp at the rear wheels. The boost takes a moment to build (the blue arc in the rev counter) and sighs out when you lift off.
   With the driving aids on it stays tidy; without them it slides under power, and you steer into the slide to hold it.
+- The Integra lives above 6,000 rpm, where its engine changes to the second camshaft (the i-VTEC light) and pulls on to 8,400. Six short gears
+  keep it there, a limited-slip differential drags it out of bends with the gas down, and it holds more in a bend than any of the others (1.08 g).
 
 ## What is where
 
 | | |
 |---|---|
-| `config/golf.xml`, `config/crx.xml`, `config/supra.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
+| `config/golf.xml`, `config/crx.xml`, `config/supra.xml`, `config/integra.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
 | `config/game.xml` | What they share: road, scenery, camera, controls, messages, and the list of cars |
-| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X, `suprakit/` the Supra |
+| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X, `suprakit/` the Supra, `integrakit/` the Integra |
 | `model/*.blend` | The cars, with studio lights and four cameras; the Golf's also has its drawing as (hidden) reference planes |
 | `model/*.glb` | The same cars for the game or any other 3D program |
 | `reference/` | The drawing the Golf was measured from |
@@ -62,10 +64,11 @@ After a change in the first half of a car's file, build that car first. This nee
     python blender/build_golf.py
     python blender/build_crx.py
     python blender/build_supra.py
+    python blender/build_integra.py
     blender -b -P blender/build_crx.py
 
-You can also edit a `.blend` by hand and export it over its `.glb`: one mesh called Body, four Wheel meshes and the steering wheel,
-with the shading in the AO colour attribute.
+You can also edit a `.blend` by hand and export it over its `.glb`: one mesh called Body, four Wheel meshes, the steering wheel
+and, for brakes that stay still behind open wheels, four Caliper meshes, with the shading in the AO colour attribute.
 
 For another car, add its XML file and its `.glb`, and put its name in the `cars` key of `config/game.xml`. Its start card and touch wheel
 look like the Golf's until `game/src/style.css` says otherwise.
@@ -111,4 +114,18 @@ look like the Golf's until `game/src/style.css` says otherwise.
 - The real car's two turbos come in one after the other; here the boost builds as one, from 1,600 rpm to full at 2,900.
 - Torque curve, boost, weight split, springs, tyres and the sound are plausible values, not factory data or recordings.
 
-None of the cabins is on the drawings, so all three are simplified.
+**Honda Integra Type R**
+
+- It is the fourth generation (DC5) with the 2 litre i-VTEC engine, as sold in Japan from 2001.
+- Length 4385, width 1725, height 1385 and wheelbase 2570 mm, and the gear ratios, are [Honda's own figures](https://www.honda.co.jp/factbook/auto/INTEGRA/200107/13.html);
+  before it is lowered, the model comes within 8 mm of each, bumper to bumper.
+- The body and the wing were traced from [this drawing](https://getoutlines.com/blueprints/7512/2002-honda-integra-iv-dc5-type-r-gt-coupe-blueprints) (Creative Commons, not included here).
+  Lamps, bonnet, windows, grille and bumpers were then moved to where [Honda's press photographs](https://global.honda/en/newsroom/news/2001/4010702-integra-eng/image_download.html) show them.
+- The seats, the steering wheel with its red badge, the dashboard with its silver band, the white dials and the gear knob follow those photographs too,
+  mirrored to left-hand drive.
+- 220 PS at 8,000 rpm, 206 Nm at 7,000, the change of camshaft at 6,000 and the limit of 8,400 rpm are [Honda's figures](https://www.honda.co.jp/factbook/auto/INTEGRA/200107/07.html);
+  the rest of the torque curve, springs, tyres and the sound are plausible values, not factory data or recordings.
+- 0 to 100 km/h in 6.4 s and 242 km/h flat out. [Published](https://supercarnostalgia.com/blog/honda-integra-dc5-type-r): 6.4 s to 62 mph (100 km/h) and 150 mph (241 km/h).
+- Only the wing and 22 mm less ride height are not standard. White cars have white wheels, all others silver ones, as Honda sold them.
+
+None of the cabins is on the drawings, so all four are simplified.

@@ -154,6 +154,10 @@ class Interior:
         V, F = pillow(hub * 2.2, hub * 3.0, 44, 5, 12, 8)
         return [(V[:, [1, 0, 2]] - [0, 6, 20], F, "cabin")]
 
+    def spoke(self, hub, R):
+        """A spoke of the steering wheel from its hub to its rim: distance from the middle, half its width, how far it lies back."""
+        return (hub * 0.8, 21, -20), (R * 0.65, 15, -12), (R, 17, -2)
+
     def wheel(self):
         """Steering wheel, kept as one object that turns about its own axis."""
         s, w, h, R, g, tilt, hub = (self.k("steering." + q) for q in ("s", "w", "h", "radius", "grip", "tilt", "hub"))
@@ -166,10 +170,10 @@ class Interior:
             t = math.radians(ang)
             d, e = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
             rows = []
-            for r, half, z in ((hub * 0.8, 21, -20), (R * 0.65, 15, -12), (R, 17, -2)):
+            for r, half, z in self.spoke(hub, R):
                 rows.append([(*(d * r + e * half), z - 6), (*(d * r + e * half), z + 6), (*(d * r - e * half), z + 6), (*(d * r - e * half), z - 6)])
-            q = np.array(rows, float)
-            parts.append((q.reshape(-1, 3), grid_faces(3, 4, wrap_cols=True) + [(0, 1, 2, 3), (8, 9, 10, 11)], "rubber"))
+            q, n = np.array(rows, float), 4 * len(rows)
+            parts.append((q.reshape(-1, 3), grid_faces(len(rows), 4, wrap_cols=True) + [(0, 1, 2, 3), tuple(range(n - 4, n))], "rubber"))
         self.steering_axis = math.radians(tilt)
         objs = []
         for i, (V, F, mat) in enumerate(parts):

@@ -892,6 +892,11 @@
   <dials>
     <order>speed revs</order>
     <camLamp></camLamp>
+    <!-- the dials' colours; lampDark and lampLit are those of the word -->
+    <look>
+      <face>#070708</face><faceMiddle>#18191c</faceMiddle><rim>#4a4c51</rim><figures>#f3f2ed</figures><unitColor>#c3c5c8</unitColor>
+      <needle>#ff4a1f</needle><hub>#1b1c1f</hub><red>#d3121c</red><lampDark>#33353a</lampDark><lampLit>#ff5030</lampLit>
+    </look>
     <!-- the scale of the boost gauge, in bar; on the screen it is an arc in the rev counter -->
     <boost><unit>bar</unit><top>1.5</top><major>0.5</major><minor>0.1</minor><figure>0.5</figure><figureSize>0.32</figureSize><redFrom>1.2</redFrom></boost>
     <kmh><unit>km/h</unit><under>km/h</under><top>300</top><major>20</major><minor>10</minor><figure>60</figure><figureSize>0.21</figureSize><redFrom>999</redFrom></kmh>
@@ -908,19 +913,21 @@
 
   <!--
     Lists of materials for the game. shadowFrom: they throw a shadow; the small and hidden parts would only cost time.
-    undersideOf: panels whose backs can be seen from the driver's seat. brighten: lit more strongly when sitting inside.
+    undersideOf: panels whose backs can be seen from the driver's seat. brighten: lit more strongly when sitting inside. wheels: the wheels' material, which
+    takes on the look of the one a paint names below.
   -->
   <drawing>
     <shadowFrom>paint plastic gloss tyre alloy cabin seat headliner</shadowFrom>
     <undersideOf>paint plastic gloss</undersideOf>
     <brighten>cabin seat seatCheck stack headliner rubber gauge</brighten>
+    <wheels>alloy</wheels>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start -->
   <paints>
-    <red><name>Red</name><color>#c4121f</color><metallic>0</metallic><roughness>0.3</roughness></red>
-    <white><name>White</name><color>#e4e5e2</color><metallic>0</metallic><roughness>0.3</roughness></white>
-    <sapphire><name>Sapphire</name><color>#17307c</color><metallic>0.45</metallic><roughness>0.34</roughness></sapphire>
-    <silver><name>Silver</name><color>#9a9ea3</color><metallic>0.6</metallic><roughness>0.36</roughness></silver>
+    <red><name>Red</name><color>#c4121f</color><metallic>0</metallic><roughness>0.3</roughness><wheels>alloy</wheels></red>
+    <white><name>White</name><color>#e4e5e2</color><metallic>0</metallic><roughness>0.3</roughness><wheels>alloy</wheels></white>
+    <sapphire><name>Sapphire</name><color>#17307c</color><metallic>0.45</metallic><roughness>0.34</roughness><wheels>alloy</wheels></sapphire>
+    <silver><name>Silver</name><color>#9a9ea3</color><metallic>0.6</metallic><roughness>0.36</roughness><wheels>alloy</wheels></silver>
   </paints>
 </car>

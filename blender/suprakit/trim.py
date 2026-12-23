@@ -18,6 +18,8 @@ def smooth_line(p, step, soft):
 
 
 class Trim(Shared):
+    STALK = "paint", "Body"                                                        # what the mirrors' stalks are made of
+
     def build(self):
         self.ahead = Ahead(self.b.nose, self.c.n("projections.noseFrom"), -1)
         for part in (self.mouth, self.ducts, self.lip, self.skirts, self.valance, self.diffuser, self.head_lamps, self.tail_lamps, self.high_light, self.intakes, self.badges, self.plate,
@@ -337,7 +339,7 @@ class Trim(Shared):
         N = normals(self.b.cabin, base)
         head = np.c_[ts + np.cos(b) * tL / 2, tw + np.sin(b) * tH / 2 * -0.6, th + np.sin(b) * tH / 2]
         low, mid = base * 0.86 + head * 0.14 + N * 7, base * 0.55 + head * 0.45 + N * 9
-        self.pair("MirrorStalk", np.vstack([base + N * 0.6, low, mid, head]), grid_faces(4, 20, wrap_cols=True), "paint", "Body", angle=60)
+        self.pair("MirrorStalk", np.vstack([base + N * 0.6, low, mid, head]), grid_faces(4, 20, wrap_cols=True), *self.STALK, angle=60)
 
     def handles(self):
         """An oval recess with a painted bar across it."""

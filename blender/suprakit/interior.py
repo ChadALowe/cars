@@ -9,6 +9,8 @@ from golfkit.trim import lathe
 
 class Interior(Shared):
     spokes = (14, 166, 270)
+    FACE, PANEL = "stack", "stack"                                                  # what the middle console's face and the panel behind the dials are made of
+    SMALL = "gauge", "frontAmber"                                                   # and the small dials with their needles
 
     def floor_faces(self, c):
         """Up; backwards at the bulkhead and forwards at the tail."""
@@ -26,13 +28,18 @@ class Interior(Shared):
         self.fittings()
         self.wheel()
 
+    def sills(self, d):
+        """Panels only this car has: name, sheet, outline, holes, how far in, material, both sides."""
+        L = self.sh.loops
+        return (("Sill", self.sh.flank, L["sill"], (L["intake"],), d, "cabin", True),)
+
     def liner(self):
         """Inside faces of every panel and window frame."""
         m, sc, sh, d, L = self.m, self.sc, self.sh, self.k("liner"), self.sh.loops
         # the lining of pillars and roof lies over the edges of its neighbours, so that no paint shows between them
         pillars, roof = (proj.lift(sh.inset(proj.flat(L[k]), -self.k("linerOverlap"))) for proj, k in ((sh.flank, "side"), (sh.top, "roof")))
         for name, proj, loop, holes, deep, mat, both in (
-                ("Door", sh.flank, L["door"], (), d, "cabin", True), ("Side", sh.flank, pillars, (), d + 2, "cabin", True), ("Sill", sh.flank, L["sill"], (L["intake"],), d, "cabin", True), ("SideFrame", sh.flank, L["window"], (L["door_pane"], L["quarter_pane"]), 13, "cabin", True),
+                ("Door", sh.flank, L["door"], (), d, "cabin", True), ("Side", sh.flank, pillars, (), d + 2, "cabin", True), *self.sills(d), ("SideFrame", sh.flank, L["window"], (L["door_pane"], L["quarter_pane"]), 13, "cabin", True),
                 ("Roof", sh.top, roof, (), d, "headliner", False), ("Hatch", sh.hatch, L["hatch"], (L["glass"],), d, "cabin", False),
                 ("Screen", sh.top, L["screen"], (L["screen_pane"],), 8, "cabin", False), ("HatchGlass", sh.top, L["glass"], (L["hatch_pane"],), 8, "cabin", False)):
             g = m.panel(proj, loop, holes, gap=3, flange=0, offset=-deep, edge=130, rows=())
@@ -89,18 +96,18 @@ class Interior(Shared):
         G = np.array(rows)
         mid = np.array([(start + rear) / 2, *c])
         self.part("Binnacle", G.reshape(-1, 3), grid_faces(len(G), len(flat), wrap_cols=True) + [tuple(range(len(flat)))], "cabin", 34)
-        self.sc.sheet("DialPanel", G[-1], [tuple(range(len(flat)))], "stack", "Interior", (1, 0, 0))
+        self.sc.sheet("DialPanel", G[-1], [tuple(range(len(flat)))], self.PANEL, "Interior", (1, 0, 0))
         self.dial_rims()
         self.ring("BigDial", [(self.k("binnacle.w") + x * self.k("binnacle.dialGap"), 0) for x in (1, -1)], self.k("binnacle.dialRadius"))
         small, bw, y = self.k("binnacle.smallRadius"), self.k("binnacle.w"), self.k("dash.top") + self.k("binnacle.height") / 2 - self.k("binnacle.dialDrop")
         for i, (dw, dh) in enumerate(self.c.pts("interior.binnacle.small")):
             put = self.t.frame_at(np.array([rear + 1, bw + dw, y + dh]), np.array([1.0, 0, 0]), (0, -1, 0))
             V, F = lathe([(0, 1), (small, 1), (small, -4)], 22)
-            self.sc.sheet(f"SmallGauge{i}", put(V), F, "gauge", "Interior", (1, 0, 0), 30)
+            self.sc.sheet(f"SmallGauge{i}", put(V), F, self.SMALL[0], "Interior", (1, 0, 0), 30)
             t = math.radians(self.c.nums("interior.binnacle.needles")[i])
             q = np.array([[-1, -3, 1.8], [1, -3, 1.8], [0.5, small * 0.8, 1.8], [-0.5, small * 0.8, 1.8]])
             q[:, :2] = q[:, :2] @ np.array([[math.cos(t), -math.sin(t)], [math.sin(t), math.cos(t)]])
-            self.sc.sheet(f"SmallNeedle{i}", put(q), [(0, 1, 2, 3)], "frontAmber", "Interior", (1, 0, 0))
+            self.sc.sheet(f"SmallNeedle{i}", put(q), [(0, 1, 2, 3)], self.SMALL[1], "Interior", (1, 0, 0))
         self.ring("SmallDial", [(bw + dw, dh) for dw, dh in self.c.pts("interior.binnacle.small")], small)
         for i, (s, a, b, h0, h1) in enumerate([[float(v) for v in el.text.split()] for el in self.c.children("interior.dash.panels")]):
             put = self.t.frame_at(np.array([s, (a + b) / 2, (h0 + h1) / 2]), np.array([1.0, 0, 0]), (0, -1, 0))
@@ -133,7 +140,7 @@ class Interior(Shared):
         at = lambda p: np.stack([Curve(np.c_[np.arange(len(p)), p[:, i]], 0.5, 0.05)(t) for i in range(3)], 1)
         A, B = at(ridge), at(edge)
         G = A[:, None] * (1 - (u := np.linspace(0, 1, 5)[None, :, None])) + B[:, None] * u
-        self.sc.sheet("Stack", G.reshape(-1, 3), grid_faces(13, 5), "stack", "Interior", (1, 0.2, 0.5), 40)
+        self.sc.sheet("Stack", G.reshape(-1, 3), grid_faces(13, 5), self.FACE, "Interior", (1, 0.2, 0.5), 40)
         V, F = tube(ridge, self.k("stack.radius"), bend=60.0, sides=12)
         self.part("StackRidge", V, F, "cabin", 60)
 

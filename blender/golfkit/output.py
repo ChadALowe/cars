@@ -16,13 +16,13 @@ def triangles(objects):
     return sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons)
 
 
-def finish(cfg, scene, wheel_parts, cabin, name, stem, out, opt, started, drawing=None):
+def finish(cfg, scene, wheel_parts, cabin, name, stem, out, opt, started, drawing=None, calipers=None, plain=()):
     """Hang the parts on one root called `name`, bake contact shading, write stem.glb and stem.blend to `out`."""
-    root, body, wheels, steer = asm.assemble(cfg, scene, wheel_parts, cabin, name)
+    root, body, wheels, steer = asm.assemble(cfg, scene, wheel_parts, cabin, name, calipers)
     everything = body + wheels + [steer]
     print(f"modelled {len(everything)} objects, {triangles(everything)} triangles, {time.time() - started:.1f}s")
     if opt["ao"]:
-        asm.bake_ao(cfg, everything)
+        asm.bake_ao(cfg, everything, plain=plain)
         print(f"contact shading baked, {time.time() - started:.1f}s")
     os.makedirs(out, exist_ok=True)
     # GLB: one body mesh, four wheels, one steering wheel
@@ -48,6 +48,8 @@ def finish(cfg, scene, wheel_parts, cabin, name, stem, out, opt, started, drawin
         views.hide_render = True
     scene.collection("Studio")
     studio.showroom(cfg)
+    for font in list(bpy.data.fonts):                                 # the lettering is mesh by now, and the font's path means nothing elsewhere
+        bpy.data.fonts.remove(font)
     bpy.context.preferences.filepaths.save_version = 0                # no .blend1 copies
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, stem + ".blend"), compress=True)
     print(f"saved to {out}, {time.time() - started:.1f}s")
