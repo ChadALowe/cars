@@ -13,7 +13,8 @@ function dialAngle(spec, value) {
   return rad(lerp(from, to, clamp(value / spec.top, 0, GAME.dials.pastTop)));
 }
 
-function drawDial(g, x, y, r, spec, label, labelAt) {
+// `number` is the widest one written in the dial later: figures of the scale that it would run into are left out.
+function drawDial(g, x, y, r, spec, label, labelAt, number = '') {
   const D = GAME.dials, at = (value, reach) => { const a = dialAngle(spec, value); return [x + Math.sin(a) * reach * r, y - Math.cos(a) * reach * r]; };
   g.save();
   const face = g.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r);
@@ -32,8 +33,14 @@ function drawDial(g, x, y, r, spec, label, labelAt) {
     g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
   }
   g.fillStyle = D.figures; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${r * D.numberSize}px ${DIAL_FONT}`;
+  const wide = g.measureText(number).width / 2 + r * D.numberRoom, high = r * (D.numberSize + spec.figureSize) * D.figureHigh / 2;
   g.font = `600 ${r * spec.figureSize}px ${DIAL_FONT}`;
-  for (let v = 0; v <= spec.top + 1e-6; v += spec.figure) { const p = at(v, D.figureAt); g.fillText(String(v), p[0], p[1] + r * D.figureDrop); }
+  for (let v = 0; v <= spec.top + 1e-6; v += spec.figure) {
+    const p = at(v, D.figureAt), text = String(v); p[1] += r * D.figureDrop;
+    if (number && Math.abs(p[0] - x) < wide + g.measureText(text).width / 2 && Math.abs(p[1] - y - r * D.numberAt) < high) continue;
+    g.fillText(text, p[0], p[1]);
+  }
   g.font = `600 ${r * D.labelSize}px ${DIAL_FONT}`;
   g.fillStyle = D.unitColor;
   g.fillText(label, x, y + r * labelAt);
@@ -81,7 +88,7 @@ class ScreenDials {
     const names = this.dials.order.split(' ');
     this.spots = { [names[0]]: [width / 2 - r * D.apart, height / 2], [names[1]]: [width / 2 + r * D.apart, height / 2] };
     const [face, g] = makeCanvas(width, height);
-    for (const name of names) { const spec = dialSpec(this.dials, name, units); drawDial(g, ...this.spots[name], r, spec, spec.under, D.underAt); }
+    for (const name of names) { const spec = dialSpec(this.dials, name, units); drawDial(g, ...this.spots[name], r, spec, spec.under, D.underAt, name === 'revs' ? '0' : '000'); }
     this.face = face;
   }
   // boost is in bar
