@@ -36,6 +36,7 @@ def assemble(cfg, scene, wheel_parts, interior, name, calipers=None, stays=None)
         raise ValueError(f"the wheel has no {sorted(set(stays) - {o.name for o in tyre})}")
     R = cfg.n("wheel.tyreRadius") / 1000
     wb = cfg.n("dimensions.wheelbase") / 2000
+    wide = cfg.n("drawing.rearWide")                        # the rear wheels of some cars are the wider ones
     wheels = []
     for kind, one in (("Wheel_", join(tyre, "Wheel")), ("Rim_", join([o for o in wheel_parts if o not in tyre], "Rim"))):
         for corner, y, track, side in (("FL", -wb, "trackFront", 1), ("FR", -wb, "trackFront", -1), ("RL", wb, "trackRear", 1), ("RR", wb, "trackRear", -1)):
@@ -45,6 +46,7 @@ def assemble(cfg, scene, wheel_parts, interior, name, calipers=None, stays=None)
             o.name = kind + corner
             o.location = (side * cfg.n("dimensions." + track) / 2000, y, R)
             o.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
+            o.scale = (wide if corner[0] == "R" else 1, 1, 1)
             o.parent = root
             wheels.append(o)
     for corner, o in calipers.items():

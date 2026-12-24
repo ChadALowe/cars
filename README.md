@@ -1,8 +1,8 @@
-# Golf GTI, CR-X, Supra and Integra drive
+# Golf GTI, CR-X, Supra, Integra and Countach drive
 
-Four cars modelled in Blender from scale drawings, a garage to tune them in, and a driving game to take them out in: a Volkswagen Golf GTI
-(Mk2, three doors, 1990), a street-tuned Honda CR-X with a VTEC engine (1990), a tuned Toyota Supra twin turbo (2000) and a Honda Integra Type R
-with a big rear wing (DC5, 2002).
+Five cars modelled in Blender from scale drawings, a garage to tune them in, and a driving game to take them out in: a Volkswagen Golf GTI
+(Mk2, three doors, 1990), a street-tuned Honda CR-X with a VTEC engine (1990), a tuned Toyota Supra twin turbo (2000), a Honda Integra Type R
+with a big rear wing (DC5, 2002) and a Lamborghini Countach (LP5000 Quattrovalvole, 1988).
 
 **Play:** open `index.html` in a browser, on a phone or a computer. It is one file and works offline.
 Pick the car and its paint on the start screen, or fit parts to it in the garage. While driving, the pause button has "Change car" and "Garage".
@@ -35,6 +35,8 @@ They feel different:
   With the driving aids on it stays tidy; without them it slides under power, and you steer into the slide to hold it.
 - The Integra lives above 6,000 rpm, where its engine changes to the second camshaft (the i-VTEC light) and pulls on to 8,400. Six short gears
   keep it there, a limited-slip differential drags it out of bends with the gas down, and it holds more in a bend than any of the others (1.06 g).
+- The Countach has a 5.2 litre V12 behind the seats and tyres half as wide again at the back as in front. It is the quickest of the five as they come, and the
+  heaviest thing to stop. It howls to 7,500 rpm through five long gears, changes them slowly, and spits flames on both sides when you lift off.
 
 ## The garage
 
@@ -58,6 +60,7 @@ and grip at 120 km/h, each with the difference to the standard car. Hold Rev to 
 | CR-X | 174 hp | Header, 191 | Cams, 223 | Turbo kit, 299 |
 | Supra | 404 hp | More boost, 485 | Big turbo, 665 | Drag turbo, 981 |
 | Integra | 220 hp | Header, 241 | Cams, 270 | Supercharger, 338 |
+| Countach | 455 hp | Big carbs, 510 | Race V12, 586 | Twin turbo, 696 |
 
 On two driven wheels more power soon only means more wheelspin: the Supra gets to 100 km/h in 5.2 s with 404 hp, and in 5.0 s with 981, unless you also
 give it better tyres. A car that drives differently from standard has best laps of its own.
@@ -66,16 +69,16 @@ give it better tyres. A car that drives differently from standard has best laps 
 
 | | |
 |---|---|
-| `config/golf.xml`, `config/crx.xml`, `config/supra.xml`, `config/integra.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
+| `config/golf.xml`, `config/crx.xml`, `config/supra.xml`, `config/integra.xml`, `config/countach.xml` | One file for each car: its dimensions, colours and materials, then how it drives, sounds and looks in the game |
 | `config/garage.xml` | The garage: every part, what it does to a car, the kits, wheels, turbos and paints, and the room itself |
 | `config/game.xml` | What the cars share on the road: scenery, camera, controls, messages, and the list of cars |
-| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X, `suprakit/` the Supra, `integrakit/` the Integra, `tuningkit/` the garage's parts and wheels |
+| `blender/` | Python that builds the cars: `golfkit/` has the tools and the Golf, `crxkit/` the CR-X, `suprakit/` the Supra, `integrakit/` the Integra, `countachkit/` the Countach, `tuningkit/` the garage's parts and wheels |
 | `model/*.blend` | The cars, with studio lights and four cameras; the Golf's also has its drawing as (hidden) reference planes |
 | `model/*.glb` | The same cars for the game or any other 3D program. The body kits are in `*-parts.glb`, the garage's wheels in `garage-wheels.glb` |
 | `reference/` | The drawing the Golf was measured from |
 | `game/src/` | The game's source: plain JavaScript, HTML and CSS |
 | `game/vendor/` | three.js r186 |
-| `build.py` | Packs all of it into `index.html` |
+| `build.py` | Packs all of it into `index.html`; the models go in deflated and lose nothing by it |
 
 The cars' measurements and the game's settings are keys in the XML files, not numbers in the code, and a missing key stops with an error that names it.
 What the code still holds is maths and drawing: the outline of a leaf or a timbered wall, the cross-sections of seals and cabin trim.
@@ -95,6 +98,7 @@ itself (the last line, not tried yet):
     python blender/build_crx.py
     python blender/build_supra.py
     python blender/build_integra.py
+    python blender/build_countach.py
     python blender/build_garage.py
     blender -b -P blender/build_crx.py
 
@@ -166,4 +170,15 @@ differ by a km/h or two.
 - 0 to 100 km/h in 6.4 s and 242 km/h flat out. [Published](https://supercarnostalgia.com/blog/honda-integra-dc5-type-r): 6.4 s to 62 mph (100 km/h) and 150 mph (241 km/h).
 - Only the wing and 22 mm less ride height are not standard. White cars have white wheels, all others silver ones, as Honda sold them.
 
-None of the cabins is on the drawings, so all four are simplified.
+**Lamborghini Countach**
+
+- It is the LP5000 Quattrovalvole as sold in Europe, with six carburettors, the side skirts of the last ones and the optional rear wing.
+- The real car is [4140 mm long, 2000 wide and 1070 high](https://www.auto-data.net/en/lamborghini-countach-lp5000-qv-455hp-3073) on a wheelbase of 2500.
+  The model is 4132 long, 2026 wide over its arches, and 1075 high without the wing.
+- The body was shaped after [a drawing](https://getoutlines.com/blueprints/11005/1988-lamborghini-countach-5000qv-coupe-blueprints) (not included here) and photographs,
+  as smooth solids that are cut into panels. It is matched by eye and less exact than the traced cars.
+- 455 hp at 7,000 rpm, 500 Nm at 5,200 and the five gears are [published figures](https://www.ultimatecarpage.com/spec/3924/Lamborghini-Countach-LP5000-QV.html).
+  Torque curve, weight split, springs, tyres and the sound are plausible values, not factory data or recordings.
+- 0 to 100 km/h in 4.6 s and 294 km/h flat out. [Published](https://www.lambocars.com/countach-lp500-quattrovalvole-specs-performance/) times are around 4.8 to 5.2 s, and top speeds around 290 to 295 km/h.
+
+None of the cabins is on the drawings, so all five are simplified.

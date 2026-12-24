@@ -409,6 +409,8 @@
     The tuning garage's parts on this car (blender/tuningkit). Shapes that all cars share are in garage.xml.
   -->
   <kit>
+    <!-- how far out from the car the rays start that look for its surface under the bumpers: farther than any of it is from where they aim -->
+    <reach>900</reach>
     <!-- the car's own parts that come off when another is fitted in their place -->
     <fitted>
       <wing>RoofLip</wing>
@@ -478,7 +480,7 @@
     <!-- when other rims go on: the wheel's parts that stay, the radius and offset of its own rim's edge, and its studs -->
     <rims><stays>Tyre Brake Backing</stays><radius>213</radius><face>88</face><studs>4</studs></rims>
     <!-- the end of the car's own exhaust pipe -->
-    <exhaust><at>3112 522 243</at></exhaust>
+    <exhaust><at>3112 522 243</at><mirrored>no</mirrored></exhaust>
   </kit>
   <!--
     How the car drives. Sized to match the 1990 GTI 8V: about 82 kW, 0 to 100 km/h in 9.7 s, 191 km/h.
@@ -661,9 +663,10 @@
   <!-- the engine's note, made in the browser from single firing pulses, and the horn -->
   <sound>
     <engine>
-      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run -->
+      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run.
+           push: how much stays of the steady pressure that the pulses add up to: many cylinders pile up so much that it would drown their note -->
       <cycles>8</cycles>
-      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough><detune>0.015</detune><attack>0.00025</attack><puff>0.004</puff>
+      <cylinders>1 0.9 0.97 0.86</cylinders><unsteady>0.02</unsteady><rough>0.08</rough><detune>0.015</detune><attack>0.00025</attack><push>1</push><puff>0.004</puff>
       <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
       <slowest>500</slowest><fastest>7200</fastest><fullAt>6500</fullAt>
       <!--
@@ -727,6 +730,7 @@
     <bonnet>paint</bonnet>
     <!-- how much wider the wheels are drawn; the wide arches change it -->
     <wheelWide>1</wheelWide>
+    <rearWide>1</rearWide>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start. The names are Volkswagen's from that time, the colours are matched by eye -->

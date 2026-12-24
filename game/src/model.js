@@ -5,15 +5,22 @@ function readModel(name) {
   const holder = document.getElementById(`${name}-model`);
   const text = atob(holder.textContent);
   holder.remove();                                        // the text version is no longer needed
-  const bytes = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  const packed = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) packed[i] = text.charCodeAt(i);
+  const bytes = inflate(packed, layout.bytes);
+
+  // Numbers of 16 bits were stored as differences, the low bytes together and then the high ones: undoes spread() of build.py.
+  const gather = (at, items, width, out) => {
+    for (let k = 0; k < width; k++, at += items * 2) for (let i = 0, value = 0; i < items; i++) out[i * width + k] = value = value + (bytes[at + i] | bytes[at + items + i] << 8) & 65535;
+    return out;
+  };
 
   const geometry = part => {
     const { verts, low, size } = part;
-    let at = part.at;
-    const steps = new Uint16Array(bytes.buffer, at, verts * 3); at += verts * 6;
-    const folded = new Int16Array(bytes.buffer, at, verts * 2); at += verts * 4;
-    const ao = new Uint8Array(bytes.buffer, at, verts); at += verts + (verts % 2);
+    let at = part.at, dark = 0;
+    const steps = gather(at, verts, 3, new Uint16Array(verts * 3)); at += verts * 6;
+    const folded = gather(at, verts, 2, new Int16Array(verts * 2)); at += verts * 4;
+    const ao = bytes.subarray(at, at += verts);
     const position = new Float32Array(verts * 3), normal = new Float32Array(verts * 3), shade = new Float32Array(verts);
     for (let i = 0; i < verts; i++) {
       for (let k = 0; k < 3; k++) position[i * 3 + k] = low[k] + steps[i * 3 + k] / 65535 * size[k];
@@ -22,13 +29,13 @@ function readModel(name) {
       if (z < 0) [x, y] = [(1 - Math.abs(y)) * Math.sign(x || 1), (1 - Math.abs(x)) * Math.sign(y || 1)];
       const long = Math.hypot(x, y, z);
       normal.set([x / long, y / long, z / long], i * 3);
-      shade[i] = ao[i] / 255;
+      shade[i] = (dark = dark + ao[i] & 255) / 255;
     }
     const result = new THREE.BufferGeometry();
     result.setAttribute('position', new THREE.BufferAttribute(position, 3));
     result.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
     result.setAttribute('shade', new THREE.BufferAttribute(shade, 1));
-    result.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes.buffer, at, part.count).slice(), 1));
+    result.setIndex(new THREE.BufferAttribute(gather(at, part.count / 3, 3, new Uint16Array(part.count)), 1));
     result.computeBoundingSphere();
     return result;
   };

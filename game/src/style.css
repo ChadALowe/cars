@@ -1,4 +1,4 @@
-/* Black grille, red frame, white figures: the colours of the Golf's own face. The CR-X swaps the frame for its row of tail lamps, the Supra for its round ones, the Integra for its two round ones in a red lens. */
+/* Black grille, red frame, white figures: the colours of the Golf's own face. The CR-X swaps the frame for its row of tail lamps, the Supra for its round ones, the Integra for its two round ones in a red lens, the Countach for its angular ones in black. */
 :root {
   --black: #0c0d0f; --glass: rgba(12, 13, 15, .74); --white: #f4f3ee; --soft: #c2c4c8; --red: #c9151e; --frame: #d3121c; --line: rgba(244, 243, 238, .3);
   --face: "DIN Alternate", Bahnschrift, "Barlow Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", Arial, sans-serif;
@@ -38,6 +38,10 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #game[data-car=integra] .grille { padding-top: 46px; }
 #game[data-car=integra] .grille::before { inset: 0 0 auto; height: 30px; border: 0; border-radius: 8px 8px 0 0; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .5), inset 0 3px 3px -1px rgba(255, 255, 255, .28);
   background: var(--lamp) 36px 50%, var(--lamp) 70px 50%, var(--lamp) calc(100% - 36px) 50%, var(--lamp) calc(100% - 70px) 50%, linear-gradient(90deg, #e8780f 0 30px, transparent 30px calc(100% - 30px), #e8780f calc(100% - 30px)), linear-gradient(115deg, #a30f15 0 112px, #e6e6e0 112px 124px, #a30f15 124px 134px, transparent 134px) 0 0, linear-gradient(-115deg, #a30f15 0 112px, #e6e6e0 112px 124px, #a30f15 124px 134px, transparent 134px) 100% 0, #e9e8e2; background-size: 30px 30px, 30px 30px, 30px 30px, 30px 30px, auto, 50% 100%, 50% 100%, auto; background-repeat: no-repeat; }
+#game[data-car=countach] { --row: linear-gradient(90deg, #f0911c 0 22px, #0b0c0e 22px 25px, #c70f19 25px 50px, #0b0c0e 50px 53px, #c70f19 53px); --shine: linear-gradient(rgba(255, 255, 255, .3), transparent 45%, rgba(0, 0, 0, .28)); }
+#game[data-car=countach] .grille { padding-top: 46px; }
+#game[data-car=countach] .grille::before, #game[data-car=countach] .grille::after { content: ""; position: absolute; inset: 9px auto auto 12px; width: 92px; height: 18px; border: 0; border-radius: 2px; pointer-events: none; background: var(--shine), var(--row); clip-path: polygon(0 0, 78% 0, 100% 100%, 0 100%); }
+#game[data-car=countach] .grille::after { left: auto; right: 12px; transform: scaleX(-1); }
 
 /* loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 24px max(24px, 12vw); background: var(--black); }
@@ -53,13 +57,16 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #start header { pointer-events: none; padding: 0 6px; }
 #start header p { margin-top: 8px; font-size: 17px; max-width: 26ch; }
 #start .grille { display: grid; gap: 18px; width: 100%; max-width: 420px; align-self: center; }
-#cars { display: flex; }
+#cars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
 #cars legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-#cars label { position: relative; flex: 1 1 auto; }
+#cars label { position: relative; grid-column: span 3; }
+#cars label:nth-of-type(-n + 3) { grid-column: span 2; }
 #cars input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 #cars span { display: grid; place-items: center; min-height: 48px; padding: 0 5px; background: #1b1d20; color: var(--soft); font-size: clamp(15px, 4.6vw, 18px); white-space: nowrap; }
-#cars label:first-of-type span { border-radius: 6px 0 0 6px; }
-#cars label:last-of-type span { border-radius: 0 6px 6px 0; }
+#cars label:nth-of-type(1) span { border-top-left-radius: 6px; }
+#cars label:nth-of-type(3) span { border-top-right-radius: 6px; }
+#cars label:nth-of-type(4) span { border-bottom-left-radius: 6px; }
+#cars label:nth-of-type(5) span { border-bottom-right-radius: 6px; }
 #cars input:checked + span { background: var(--white); color: var(--black); font-weight: 700; }
 #cars input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 2px; }
 #paints { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
@@ -154,7 +161,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 #wheel .hub { fill: #17181b; stroke: rgba(244, 243, 238, .45); stroke-width: 1.5; }
 #wheel .mark { fill: var(--frame); }
 #wheel .three-spokes, #wheel .airbag, #game:not([data-car=golf]) #wheel .four-spokes { display: none; }
-#game:is([data-car=crx], [data-car=integra]) #wheel .three-spokes, #game[data-car=supra] #wheel .airbag { display: inline; }
+#game:is([data-car=crx], [data-car=integra], [data-car=countach]) #wheel .three-spokes, #game[data-car=supra] #wheel .airbag { display: inline; }
 #wheel .horn { fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #arrows { position: absolute; left: var(--left); bottom: var(--below); display: none; gap: 10px; }
 #game.with-arrows #arrows { display: flex; }
@@ -226,6 +233,9 @@ kbd { font: 700 14px/1 var(--face); display: inline-block; min-width: 24px; padd
   #start { padding-top: calc(var(--above) + 4px); }
   #start header p { font-size: 16px; margin-top: 4px; max-width: none; }
   #start .grille { gap: 12px; padding: 18px 20px; }
+  #cars { display: flex; }
+  #cars label { flex: 1 1 auto; }
+  #cars span { font-size: 15px; }
   #paints legend { display: none; }
   #paints label { min-height: 0; padding: 4px 2px 0; }
   .main, .plain { min-height: 48px; }

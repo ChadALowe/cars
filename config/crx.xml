@@ -423,6 +423,8 @@
     The tuning garage's parts on this car (blender/tuningkit). Shapes that all cars share are in garage.xml.
   -->
   <kit>
+    <!-- how far out from the car the rays start that look for its surface under the bumpers: farther than any of it is from where they aim -->
+    <reach>900</reach>
     <!-- the car's own parts that come off when another is fitted in their place -->
     <fitted>
       <front>Splitter TowStrap*</front>
@@ -492,7 +494,7 @@
     <!-- when other rims go on: the wheel's parts that stay, the radius and offset of its own rim's edge, and its studs -->
     <rims><stays>Tyre Brake Backing</stays><radius>204</radius><face>96</face><studs>4</studs></rims>
     <!-- the end of the car's own exhaust pipe -->
-    <exhaust><at>3018 452 286</at></exhaust>
+    <exhaust><at>3018 452 286</at><mirrored>no</mirrored></exhaust>
   </kit>
   <!--
     How the car drives. The standard 1.6 VTEC of 1990 had 150 hp, 0 to 100 km/h in 7.2 s and 222 km/h; this one is lightly
@@ -675,9 +677,10 @@
   <!-- the engine's note, made in the browser from single firing pulses, and the horn -->
   <sound>
     <engine>
-      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run -->
+      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run.
+           push: how much stays of the steady pressure that the pulses add up to: many cylinders pile up so much that it would drown their note -->
       <cycles>8</cycles>
-      <cylinders>1 0.93 0.98 0.9</cylinders><unsteady>0.012</unsteady><rough>0.07</rough><detune>0.012</detune><attack>0.0002</attack><puff>0.0035</puff>
+      <cylinders>1 0.93 0.98 0.9</cylinders><unsteady>0.012</unsteady><rough>0.07</rough><detune>0.012</detune><attack>0.0002</attack><push>1</push><puff>0.0035</puff>
       <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
       <slowest>600</slowest><fastest>8500</fastest><fullAt>8000</fullAt>
       <!--
@@ -746,6 +749,7 @@
     <bonnet>bonnet</bonnet>
     <!-- how much wider the wheels are drawn; the wide arches change it -->
     <wheelWide>1</wheelWide>
+    <rearWide>1</rearWide>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start. The bonnet stays black -->

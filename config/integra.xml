@@ -847,6 +847,8 @@
     The tuning garage's parts on this car (blender/tuningkit). Shapes that all cars share are in garage.xml.
   -->
   <kit>
+    <!-- how far out from the car the rays start that look for its surface under the bumpers: farther than any of it is from where they aim -->
+    <reach>900</reach>
     <!-- the car's own parts that come off when another is fitted in their place -->
     <fitted>
       <wing>WingMain WingFlap WingEnd_* WingStand_* WingFoot_*</wing>
@@ -915,7 +917,7 @@
     <!-- when other rims go on: the wheel's parts that stay, the radius and offset of its own rim's edge, and its studs -->
     <rims><stays>Tyre Brake Hat Backing</stays><radius>236</radius><face>104.5</face><studs>5</studs></rims>
     <!-- the end of the car's own exhaust pipe -->
-    <exhaust><at>3458 -440 272</at></exhaust>
+    <exhaust><at>3458 -440 272</at><mirrored>no</mirrored></exhaust>
   </kit>
   <!--
     How the car drives. The engine is the standard K20A with the maker's figures: 162 kW (220 PS) at 8,000 rpm, 206 Nm at 7,000, the change
@@ -1098,9 +1100,10 @@
   <!-- the engine's note, made in the browser from single firing pulses, and the horn -->
   <sound>
     <engine>
-      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run -->
+      <!-- how many turns of the crank a loop holds (in pairs), the four cylinders' share, and how uneven they run.
+           push: how much stays of the steady pressure that the pulses add up to: many cylinders pile up so much that it would drown their note -->
       <cycles>8</cycles>
-      <cylinders>1 0.94 0.97 0.91</cylinders><unsteady>0.011</unsteady><rough>0.065</rough><detune>0.011</detune><attack>0.0002</attack><puff>0.0038</puff>
+      <cylinders>1 0.94 0.97 0.91</cylinders><unsteady>0.011</unsteady><rough>0.065</rough><detune>0.011</detune><attack>0.0002</attack><push>1</push><puff>0.0038</puff>
       <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
       <slowest>550</slowest><fastest>8700</fastest><fullAt>8200</fullAt>
       <!--
@@ -1169,6 +1172,7 @@
     <bonnet>paint</bonnet>
     <!-- how much wider the wheels are drawn; the wide arches change it -->
     <wheelWide>1</wheelWide>
+    <rearWide>1</rearWide>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start. the maker painted the wheels white on the white car only -->

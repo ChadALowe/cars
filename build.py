@@ -5,13 +5,13 @@
 Change a car in Blender, export it over its .glb in model/, run this again and the game has the new car.
 Which cars go in is the <cars> key of config/game.xml.
 """
-import base64, json, math, pathlib, struct, sys
+import base64, json, math, pathlib, struct, sys, zlib
 from array import array
 from xml.etree import ElementTree
 
 ROOT = pathlib.Path(__file__).resolve().parent
 GAME = ROOT / "game"
-SCRIPTS = ("config.js", "maths.js", "tuning.js", "look.js", "sky.js", "model.js", "track.js", "land.js", "shapes.js", "ground.js", "plants.js",
+SCRIPTS = ("config.js", "maths.js", "tuning.js", "look.js", "sky.js", "inflate.js", "model.js", "track.js", "land.js", "shapes.js", "ground.js", "plants.js",
            "village.js", "roadside.js", "car.js", "world.js", "dials.js", "carview.js", "room.js", "figures.js", "effects.js", "camera.js",
            "sound.js", "input.js", "laps.js", "choices.js", "ui.js", "garage.js", "main.js")
 
@@ -55,8 +55,18 @@ def octahedral(normals):
     return out
 
 
+def spread(values, width):
+    """Numbers that deflate well: each as its difference from the item before, the low bytes together and then the high ones."""
+    out = bytearray()
+    for k in range(width):
+        row = values[k::width]
+        steps = array("H", ((v - last) & 65535 for v, last in zip(row, [0, *row]))).tobytes()
+        out += steps[0::2] + steps[1::2]
+    return bytes(out)
+
+
 def pack_model(path):
-    """Positions become 16-bit steps inside each part's own box, about 0.06 mm on the whole car."""
+    """Positions become 16-bit steps inside each part's own box, about 0.06 mm on the whole car. readModel() in game/src/model.js undoes the packing."""
     gltf, accessor = read_glb(path)
     blob, meshes = bytearray(), {}
     for mesh in gltf["meshes"]:
@@ -74,11 +84,12 @@ def pack_model(path):
             ao = array("B", (round(v / top * 255) for v in shade[::width]))
             parts.append({"material": gltf["materials"][prim["material"]]["name"], "at": len(blob), "verts": count,
                           "count": len(index), "low": low, "size": size})
-            blob += steps.tobytes() + octahedral(normals).tobytes() + ao.tobytes() + b"\0" * (count % 2)
-            blob += array("H", index).tobytes()
+            blob += spread(steps, 3) + spread(octahedral(normals), 2) + bytes((v - last) & 255 for v, last in zip(ao, [0, *ao]))
+            blob += spread(array("H", index), 3)
     nodes = {node["name"]: {"mesh": gltf["meshes"][node["mesh"]]["name"], "at": node.get("translation", [0, 0, 0]),
                             "turn": node.get("rotation", [0, 0, 0, 1])} for node in gltf["nodes"] if "mesh" in node}
-    return {"nodes": nodes, "meshes": meshes}, bytes(blob)
+    squeeze = zlib.compressobj(9, zlib.DEFLATED, -15)
+    return {"nodes": nodes, "meshes": meshes, "bytes": len(blob)}, squeeze.compress(blob) + squeeze.flush()
 
 
 def inline(text):

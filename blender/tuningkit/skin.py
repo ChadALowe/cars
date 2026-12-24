@@ -7,13 +7,13 @@ FAR = 5000.0
 
 
 class Skin:
-    def __init__(self, scene, objects, half="left", stray=0.0, bulge=0.0):
+    def __init__(self, scene, objects, half="left", stray=0.0, bulge=0.0, reach=900.0):
         """`objects`: what counts as the car's outside; anything hidden behind it does no harm. With half="right" the car is looked at in a mirror.
 
         stray: a point this much deeper than its neighbours along an edge is a ray that slipped through a gap between two panels.
         bulge: strips stand off by up to this much where the car's surface comes out between two of their sections.
         """
-        self.stray, self.bulge = stray, bulge
+        self.stray, self.bulge, self.reach = stray, bulge, reach
         way = {"left": 1, "right": -1}[half]
         P, F, base = [], [], 0
         for o in objects:
@@ -47,7 +47,7 @@ class Skin:
 
     def toward(self, P, n, h):
         """How far the surface at height h is out from point P (s, w) along the level direction n."""
-        at = np.array([*(np.asarray(P[:2]) + np.asarray(n) * 900), h])
+        at = np.array([*(np.asarray(P[:2]) + np.asarray(n) * self.reach), h])
         p = self.hit(at, (-n[0], -n[1], 0))
         return np.nan if p is None else float((p[:2] - P[:2]) @ n)
 

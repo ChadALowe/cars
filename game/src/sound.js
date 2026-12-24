@@ -56,7 +56,7 @@ class Sound {
     const { context, car } = this, { engine: E, intake, horn } = car;
     for (const source of this.running) { source.stop(); source.disconnect(); }
     // only what shapes the pulses matters here: an exhaust that is louder or brighter sounds from the same loops
-    const kind = JSON.stringify([E.cycles, E.cylinders, E.unsteady, E.rough, E.detune, E.attack, E.puff, E.voices]);
+    const kind = JSON.stringify([E.cycles, E.cylinders, E.unsteady, E.rough, E.detune, E.attack, E.puff, E.push, E.voices]);
     if (!this.made.has(kind)) this.made.set(kind, E.voices.map(voice => voice.loops.map(rpm => this.engineLoop(E, voice, rpm))));
     this.engineTone.Q.value = E.focus; this.intake.filter.Q.value = intake.focus; this.hornTone.frequency.value = horn.tone;
     this.voices = this.made.get(kind).map((buffers, v) => buffers.map((buffer, k) => {
@@ -89,6 +89,7 @@ class Sound {
       const n = Math.round(E.puff * 5 * rate), fade = Math.exp(-1 / (E.puff * rate));
       for (let i = 0, a = size * voice.puffLevel; i < n; i++, a *= fade) sum[(at + i + long) % long] += (rand() * 2 - 1) * a;
     }
+    if (E.push !== 1) { const steady = sum.reduce((all, v) => all + v, 0) / long * (1 - E.push); for (let i = 0; i < long; i++) sum[i] -= steady; }
     // squash the peaks a little: that adds the overtones a small speaker can play
     const level = () => { let power = 0; for (let i = 0; i < long; i++) power += sum[i] * sum[i]; return Math.sqrt(power / long); };
     const push = voice.rasp / level();

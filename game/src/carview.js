@@ -99,7 +99,7 @@ class CarView {
       }
       for (const [name, design] of Object.entries(wheel.other)) design.visible = name === rim;
       wheel.pivot.position.x = wheel.at[0] + wheel.way * (spec.dimensions[wheel.track] - CARS[this.name].dimensions[wheel.track]) * MM / 2;
-      wheel.axle.scale.x = spec.drawing.wheelWide;
+      wheel.axle.scale.x = spec.drawing.wheelWide * (wheel.track === 'trackRear' ? spec.drawing.rearWide : 1);
       wheel.height = wheel.at[1] + spec.drive.drop;
     }
     this.boostGauge();

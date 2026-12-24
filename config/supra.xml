@@ -708,6 +708,8 @@
     The tuning garage's parts on this car (blender/tuningkit). Shapes that all cars share are in garage.xml.
   -->
   <kit>
+    <!-- how far out from the car the rays start that look for its surface under the bumpers: farther than any of it is from where they aim -->
+    <reach>900</reach>
     <!-- the car's own parts that come off when another is fitted in their place -->
     <fitted>
       <front>Splitter*</front>
@@ -778,7 +780,7 @@
     <!-- when other rims go on: the wheel's parts that stay, the radius and offset of its own rim's edge, and its studs -->
     <rims><stays>Tyre Brake Hat Backing</stays><radius>239</radius><face>121</face><studs>5</studs></rims>
     <!-- the end of the car's own exhaust pipe -->
-    <exhaust><at>3496 543 298</at></exhaust>
+    <exhaust><at>3496 543 298</at><mirrored>no</mirrored></exhaust>
   </kit>
   <!--
     How the car drives: a street-tuned RZ-S with more boost, about 295 kW (400 hp) and 515 Nm. The gears are those of the six-speed V160.
@@ -971,9 +973,10 @@
   <!-- the engine's note, made in the browser from single firing pulses, the turbos and the horn -->
   <sound>
     <engine>
-      <!-- how many turns of the crank a loop holds (in pairs), the six cylinders' share, and how uneven they run -->
+      <!-- how many turns of the crank a loop holds (in pairs), the six cylinders' share, and how uneven they run.
+           push: how much stays of the steady pressure that the pulses add up to: many cylinders pile up so much that it would drown their note -->
       <cycles>6</cycles>
-      <cylinders>1 0.95 0.98 0.93 0.99 0.94</cylinders><unsteady>0.01</unsteady><rough>0.05</rough><detune>0.01</detune><attack>0.0003</attack><puff>0.005</puff>
+      <cylinders>1 0.95 0.98 0.93 0.99 0.94</cylinders><unsteady>0.01</unsteady><rough>0.05</rough><detune>0.01</detune><attack>0.0003</attack><push>1</push><puff>0.005</puff>
       <!-- the range the loops are played at, and the speed that counts as flat out, in rpm -->
       <slowest>500</slowest><fastest>7400</fastest><fullAt>6800</fullAt>
       <!--
@@ -1041,6 +1044,7 @@
     <bonnet>paint</bonnet>
     <!-- how much wider the wheels are drawn; the wide arches change it -->
     <wheelWide>1</wheelWide>
+    <rearWide>1</rearWide>
   </drawing>
 
   <!-- paint to pick from; the first one is on the car at the start -->

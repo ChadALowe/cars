@@ -9,7 +9,7 @@
 -->
 <game>
   <!-- the cars, in the order the start screen offers them. Each has a file of that name in config/ -->
-  <cars>golf crx supra integra</cars>
+  <cars>golf crx supra integra countach</cars>
 
   <light>
     <!-- direction the light comes from: 0 = +z, 90 = +x -->

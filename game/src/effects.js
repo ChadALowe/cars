@@ -141,18 +141,21 @@ class Backfire {
     g.beginPath(); g.moveTo(22, 4); g.bezierCurveTo(4, 48, 14, 92, 32, 122); g.bezierCurveTo(50, 92, 60, 48, 42, 4); g.fill();
     const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
-    this.flame = new THREE.Group();
+    const lick = new THREE.Group();
     for (const turn of [0, Math.PI / 2]) {
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(F.width, F.length), material), spoke = new THREE.Group();
       sheet.rotation.x = Math.PI / 2; sheet.position.z = -F.length / 2;          // from the pipe backwards, the hot end first
-      sheet.renderOrder = 13; spoke.rotation.z = turn; spoke.add(sheet); this.flame.add(spoke);
+      sheet.renderOrder = 13; spoke.rotation.z = turn; spoke.add(sheet); lick.add(spoke);
     }
+    this.licks = [lick, lick.clone()];                                           // the second for a car with pipes on both sides
+    this.flame = new THREE.Group(); this.flame.add(...this.licks);
     this.flame.visible = false;
     this.pop = pop; this.due = []; this.lit = 0; this.armed = false;
   }
   useCar(spec, view) {
     const { s, w, h } = spec.exhaust, { wheelbase, lowered } = spec.dimensions;
-    this.flame.position.set(w * MM, (h - lowered) * MM, (wheelbase / 2 - s) * MM);
+    for (const [i, lick] of this.licks.entries()) lick.position.set((i ? -w : w) * MM, (h - lowered) * MM, (wheelbase / 2 - s) * MM);
+    this.licks[1].visible = spec.kit.exhaust.mirrored === 'yes';
     view.group.add(this.flame);
     this.clear();
   }
@@ -170,7 +173,8 @@ class Backfire {
       if (wait > 0) return true;
       const strength = lerp(F.strength[0], F.strength[1], Math.random()), size = lerp(F.vary[0], F.vary[1], strength);
       this.pop(strength);
-      this.lit = F.time; this.flame.scale.set(size, size, size * lerp(F.vary[0], F.vary[1], Math.random())); this.flame.rotation.z = Math.random() * TAU;
+      this.lit = F.time;
+      for (const lick of this.licks) { lick.scale.set(size, size, size * lerp(F.vary[0], F.vary[1], Math.random())); lick.rotation.z = Math.random() * TAU; }
       return false;
     }).map(wait => wait - dt);
     this.flame.visible = this.lit > 0;

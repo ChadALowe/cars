@@ -39,7 +39,7 @@ class Parts:
     def skin(self, without=None, half="left"):
         """The car's outside, without the part it comes with in this place."""
         off = self.fitted.get(without, [])
-        return Skin(self.sc, [o for o in self.outside if o not in off], half, self.g.n("shapes.stray"), self.g.n("shapes.bulge"))
+        return Skin(self.sc, [o for o in self.outside if o not in off], half, self.g.n("shapes.stray"), self.g.n("shapes.bulge"), self.c.n("kit.reach"))
 
     def begin(self, name):
         self.now = self.made.setdefault(name, [])
@@ -227,6 +227,16 @@ class Parts:
 
         put = lambda tag, G: self.put(name + tag, G, self.tube_faces(*G.shape[:2]), "kit")
         this, other = (LEFT, FLIP) if pipe > 0 else (FLIP, LEFT)
+        if self.c.text("kit.exhaust.mirrored") == "yes":                    # a pipe on both sides: a gap on each
+            if a == 0:
+                middle = run(a, near)
+                put("", np.concatenate([middle[:0:-1] * other, middle * this]))
+            elif (near - a) * long > 2 * length:
+                put("Near", run(a, near) * this)
+                put("NearOther", run(a, near) * other)
+            put("Far", run(far, 1.0) * this)
+            put("FarOther", run(far, 1.0) * other)
+            return
         whole = run(a, 1.0)
         if a == 0:
             put("", np.concatenate([whole[:0:-1] * other, run(a, near) * this]))
@@ -445,13 +455,14 @@ class Parts:
     # ------------------------------------------------------------- exhausts
     def exhaust(self):
         at = np.array(self.c.nums("kit.exhaust.at"))                       # s, w, h of the end of the car's own pipe
+        sides = (1, -1) if self.c.text("kit.exhaust.mirrored") == "yes" else (1,)
         for option in ("big", "twin"):
             self.begin("exhaust_" + option)
             k = f"shapes.pipes.{option}."
             r, out, long = (self.g.n(k + n) for n in ("radius", "out", "length"))
             prof = [(r * x, z) for x, z in self.g.pts("shapes.pipes.section")]
-            for i, off in enumerate(self.g.nums(k + "beside")):
-                C = at + [out, off, 0]
+            for i, (side, off) in enumerate((side, off) for side in sides for off in self.g.nums(k + "beside")):
+                C = at * [1, side, 1] + [out, side * off, 0]
                 for tag, mat, points in (("Pipe", "kitMetal", [(x, z if z > -900 else -long) for x, z in prof]), ("Throat", "kitDark", [(0.0, -self.g.n("shapes.pipes.deep")), (r * 0.93, -self.g.n("shapes.pipes.deep"))])):
                     V, F = lathe(points, 20)
                     P = C + np.c_[V[:, 2], V[:, 0], V[:, 1]]
