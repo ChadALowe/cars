@@ -9,21 +9,30 @@ Pick the car and its paint on the start screen, or fit parts to it in the garage
 
 ## Driving
 
-| | Touch | Keyboard |
-|---|---|---|
-| Steer | Slide your left thumb sideways, or use the arrows (Settings) | A / D or left / right |
-| Gas, brake | The two pedals; you can roll your thumb from one to the other | W / S or up / down |
-| Reverse | Stop, then keep holding the brake | the same |
-| Handbrake | Button above the pedals | Space |
-| Gears, if set to manual | − and + | Q / E |
-| Horn | Tap the middle of the wheel | H |
-| Change view | Eye button | C |
-| Back on the road | Round arrow | R |
-| Headlights | Settings | L |
-| Pause | Pause button | Esc or P |
+| | Touch | Keyboard | Controller |
+|---|---|---|---|
+| Steer | Slide your left thumb sideways, on the wheel or the stick | A / D or left / right | Left stick, or the cross |
+| Gas, brake | The two pedals; you can roll your thumb from one to the other | W / S or up / down | RT / LT, as far as you pull them |
+| Reverse | Stop, then keep holding the brake | the same | the same |
+| Handbrake | Button above the pedals | Space | A |
+| Gears, if set to manual | − and + | Q / E | LB / RB, or X / B |
+| Horn | Tap the middle of the wheel, or the horn button | H | Cross down, or press the left stick |
+| Change view | Eye button | C | Y |
+| Back on the road | Round arrow | R | View (Share, Create) |
+| Headlights | Settings | L | Cross up |
+| Pause | Pause button | Esc or P | Menu (Options) |
+
+On a phone, "Steer with" in the settings has three sets of controls: the car's wheel, two arrows, or a gamepad with a thumbstick
+and round buttons.
+
+A real controller works over Bluetooth or a cable, on phones and computers: press any button to wake it. The menus and the garage work with it too
+(the cross or left stick moves, A picks, B goes back, RT revs the engine in the garage), and it shakes when you hit something, if it can.
+A browser may keep the sound off until the screen has been touched or a key pressed once. A page that shows the game inside
+itself has to allow controllers (`allow="gamepad"`); some browsers need that and some don't. `index.html` opened by itself doesn't need it.
+Which button does what, how loose the stick may be and how strong the shaking is are all in `<gamepad>` in `config/game.xml`.
 
 Drag on the scenery to look around. The road is a 4 km loop; a lap counts when you have driven all of it.
-Settings has manual gears, arrows instead of the wheel, km/h or mph, driving aids, headlights and sound.
+Settings has manual gears, km/h or mph, driving aids, headlights and sound.
 Each car keeps its own paint, parts and best lap.
 
 They feel different:

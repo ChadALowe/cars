@@ -569,7 +569,37 @@
     <wheelTurn>105</wheelTurn>
     <!-- a tap on the middle of the wheel: share of its width, longest tap and length of the horn in seconds -->
     <hornSize>0.2</hornSize><hornTap>0.3</hornTap><hornTime>0.45</hornTime>
+    <!-- the gamepad on the screen: pixels the thumb slides for full lock, its curve, and how far the knob goes, as a share of the stick's width -->
+    <stickRange>50</stickRange><stickCurve>1.35</stickCurve><knobTravel>0.25</knobTravel>
   </controls>
+
+  <!--
+    A real game controller, over Bluetooth or a cable. The numbers of its buttons and sticks are those that browsers give every pad (the "standard gamepad"):
+    0 to 3 are the round buttons from the bottom one (A or cross) to right, left and top; 4 and 5 the shoulder buttons, 6 and 7 the triggers, 8 and 9 the small
+    buttons in the middle, 10 and 11 the sticks pressed in, 12 to 15 the cross up, down, left and right. Several numbers do the same thing.
+  -->
+  <gamepad>
+    <buttons>
+      <gas>7</gas><brake>6</brake><hand>0</hand><shiftUp>1 5</shiftUp><shiftDown>2 4</shiftDown><view>3</view><horn>10 13</horn><lights>12</lights><reset>8</reset>
+      <left>14</left><right>15</right>
+      <!-- on the screens with buttons -->
+      <up>12</up><down>13</down><press>0</press><back>1</back><start>9</start>
+    </buttons>
+    <!-- the sticks: which way of which one steers and moves up and down on the menus, and which two look around -->
+    <steerAxis>0</steerAxis><upAxis>1</upAxis><lookAxes>2 3</lookAxes>
+    <!-- how loose a stick is around its middle, where it counts as full, and a curve that makes the middle gentler -->
+    <slack>0.1</slack><full>0.96</full><curve>1.6</curve>
+    <!-- a trigger counts from here, a button that only knows on and off as this much, and a stick this far out wakes a second controller up -->
+    <trigger>0.06</trigger><pressed>1</pressed><awake>0.5</awake>
+    <!-- how quickly the steering and pedals follow, and looking around, in pixels of a finger a second -->
+    <follow>16</follow><pedalFollow>22</pedalFollow><lookSpeed>620</lookSpeed>
+    <!-- menus: how far to push the stick, and seconds until it moves on by itself, at first and then -->
+    <push>0.55</push><firstRepeat>0.4</firstRepeat><repeat>0.14</repeat>
+    <!-- how much further away something sideways of the push seems, and what share of the way between the middles counts too -->
+    <aside>2.5</aside><middles>0.25</middles>
+    <!-- a hit: seconds, and how much the heavy and the light motor give -->
+    <rumble><time>0.16</time><strong>1</strong><weak>0.6</weak></rumble>
+  </gamepad>
 
   <laps>
     <checkpoints>8</checkpoints>

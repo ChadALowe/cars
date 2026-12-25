@@ -37,7 +37,7 @@ class Screens {
     byId('resume').addEventListener('click', () => act('pause'));
     byId('restart').addEventListener('click', () => act('restart'));
     byId('change').addEventListener('click', () => act('cars'));
-    this.setTouch(matchMedia('(pointer: coarse)').matches);
+    this.setHands(matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys');
     this.setSteering(choices.get('steering')); this.setGears(choices.get('gears'));
   }
 
@@ -76,8 +76,47 @@ class Screens {
   }
   busy(on) { for (const id of ['garage', 'to-garage']) byId(id).textContent = on ? 'Opening' : 'Garage'; }
 
-  setTouch(on) { this.touch = on; this.game.classList.toggle('with-touch', on); }
-  setSteering(way) { this.game.classList.toggle('with-arrows', way === 'arrows'); }
+  // What the player drives with: touch, keys or pad (a real controller).
+  setHands(kind) { this.hands = kind; for (const each of ['touch', 'keys', 'pad']) this.game.classList.toggle(`with-${each}`, kind === each); }
+  get touch() { return this.hands === 'touch'; }
+  get help() { return byId(`help-${this.hands}`).textContent; }
+  setSteering(way) { this.game.classList.toggle('with-arrows', way === 'arrows'); this.game.classList.toggle('with-stick', way === 'gamepad'); }
+
+  // For a controller: the choice moves to the nearest button that way. In the garage it leaves the parts only past the last one of them.
+  get screen() { return byId({ start: 'start', garage: 'bay', menu: 'panel', settings: 'panel' }[this.shown]); }
+  get first() { return byId({ start: 'drive', garage: 'page-0', menu: 'resume', settings: 'resume' }[this.shown]); }
+  get chosen() { const { activeElement } = document; return activeElement && activeElement !== this.screen && activeElement.matches('button, input') && this.screen.contains(activeElement) ? activeElement : null; }
+  move(x, y) {
+    const from = this.chosen, shelf = byId('shelf'), inside = shelf.contains(from);
+    if (!from) { this.first.focus(); return; }
+    const box = from.getBoundingClientRect(), view = shelf.getBoundingClientRect(), at = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+    const nearest = among => {
+      let found = null, closest = Infinity;
+      for (const each of among) {
+        const to = each.getBoundingClientRect();
+        if (each === from || !to.width || each.hasAttribute('data-by-hand')) continue;
+        const ahead = x ? (x > 0 ? to.left - box.right : box.left - to.right) : (y > 0 ? to.top - box.bottom : box.top - to.bottom);
+        const centre = [(to.left + to.right) / 2, (to.top + to.bottom) / 2], past = x ? (centre[0] - at[0]) * x : (centre[1] - at[1]) * y;
+        if (past <= 0 || ahead < -Math.min(x ? to.width : to.height, x ? box.width : box.height) / 2) continue;
+        const aside = x ? Math.max(0, to.top - box.bottom, box.top - to.bottom) + Math.abs(centre[1] - at[1]) * GAME.gamepad.middles : Math.max(0, to.left - box.right, box.left - to.right) + Math.abs(centre[0] - at[0]) * GAME.gamepad.middles;
+        const far = Math.max(0, ahead) + aside * GAME.gamepad.aside;
+        if (far < closest) { closest = far; found = each; }
+      }
+      return found;
+    };
+    const all = [...this.screen.querySelectorAll('button, input')], parts = all.filter(each => shelf.contains(each)), rest = all.filter(each => !shelf.contains(each));
+    const seen = parts.filter(each => { const to = each.getBoundingClientRect(); return to.bottom > view.top && to.top < view.bottom; });
+    const next = (inside && nearest(parts)) || nearest(inside ? rest : rest.concat(seen));
+    if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); }
+  }
+  press() {
+    const { chosen } = this;
+    if (!chosen) { this.first.focus(); return; }
+    // picking a car or a part puts new things on the screen, so the choice finds its place again
+    const { name, value, id } = chosen;
+    chosen.click();
+    if (!chosen.isConnected) { const again = name ? this.screen.querySelector(`input[name="${name}"][value="${value}"]`) : byId(id); if (again) again.focus(); }
+  }
   setInside(on) { this.game.classList.toggle('inside', on); }      // the cabin has its own dials
   setGears(way) { this.game.classList.toggle('with-gears', way === 'manual'); }
 

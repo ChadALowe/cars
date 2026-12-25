@@ -27,7 +27,7 @@ class Sharpness {
 
 async function start(saved) {
   const choices = new Choices(saved && saved.choices), S = GAME.screen, calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let mode = 'loading', stale = true, now = 0, helped = false, lastKnock = -1;
+  let mode = 'loading', stale = true, now = 0, helped = false, padHelped = false, lastKnock = -1;
   const ui = new Screens(choices, act);
   const canvas = byId('view');
   let renderer;
@@ -47,14 +47,35 @@ async function start(saved) {
   const { place: road, track, land, solids, loose, verge } = world;
   const camera = new CarCamera(eye, land), laps = new Laps(track), sound = new Sound(), backfire = new Backfire(strength => sound.pop(strength));
   const skids = new SkidMarks(scene, land), puffs = new Puffs(scene), dials = new ScreenDials(byId('dials'));
-  const input = new Input(act, { start: () => { camera.look.held = true; }, move: (x, y) => { camera.drag(x, y); stale = true; }, end: () => { camera.look.held = false; } }, kind => { if (ui.touch !== (kind === 'touch')) { ui.setTouch(kind === 'touch'); layout(); } });
+  const input = new Input(act, { start: () => { camera.look.held = true; }, move: (x, y) => { camera.drag(x, y); stale = true; }, end: () => { camera.look.held = false; } }, takeUp);
   addEventListener('pointerdown', event => { if (event.pointerType === 'touch') input.used('touch'); }, true);
+  const coarse = matchMedia('(pointer: coarse)');
+  const controller = input.pad = new Controller({
+    act: what => {
+      if (what === 'start') act(mode === 'start' || mode === 'garage' ? 'drive' : 'pause');
+      else if (what !== 'back') act(what);
+      else if (mode !== 'start') act('pause');
+    },
+    menu: { move: (x, y) => ui.move(x, y), press: () => ui.press() },
+    look: (x, y) => { camera.drag(-x, -y); stale = true; },
+    used: () => takeUp('pad'),
+    gone: () => { if (ui.hands !== 'pad') return; takeUp(coarse.matches ? 'touch' : 'keys'); if (mode === 'drive') go('menu'); }
+  });
+  // The player has taken something else in hand: fingers, keys or a controller.
+  function takeUp(kind) {
+    controller.inHand = kind === 'pad';
+    if (ui.hands === kind) return;
+    ui.setHands(kind); layout();
+    if (kind !== 'pad') return;
+    if (mode === 'drive') { if (!padHelped) { padHelped = true; ui.toast(ui.help, GAME.messages.help, now); } }
+    else if (!ui.chosen) ui.first.focus();
+  }
   const hit = { x: 0, z: 0, nx: 0, nz: 0, deep: 0 }, place = { i: 0, j: 0, t: 0, s: 0, side: 0, gap: 0 }, hard = GAME.solids;
   const fixedHit = { bounce: hard.bounce, rub: hard.rub }, railHit = { bounce: hard.bounce, rub: hard.railRub };
   const sharpness = new Sharpness(resize);
 
   // The cars. One is unpacked when it is first picked, then kept. `stand` is the car as it stands in the garage, `car` the same one on the road.
-  const views = {}, figures = new Figures(), revs = { held: false, left: 0 };
+  const views = {}, figures = new Figures(), revs = { held: false, left: 0, byPad: false };
   let car, view, stand = null, room = null, faces = null, changing = null;
   function useCar(name) {
     const fresh = !views[name];
@@ -129,7 +150,7 @@ async function start(saved) {
   function act(what) {
     stale = true;
     if (changing) { changing.then(() => act(what)); return; }
-    if (what === 'drive') { sound.start(); go('drive'); if (!helped) { helped = true; ui.toast(ui.touch ? byId('help-touch').textContent : byId('help-keys').textContent, GAME.messages.help, now); } }
+    if (what === 'drive') { sound.start(); go('drive'); if (ui.hands === 'pad' ? !padHelped : !helped) { helped = true; if (ui.hands === 'pad') padHelped = true; ui.toast(ui.help, GAME.messages.help, now); } }
     else if (what === 'settings') go('settings');
     else if (what === 'garage') { sound.start(); changing = openGarage().finally(() => { changing = null; }); }
     else if (what === 'pause') {
@@ -157,6 +178,12 @@ async function start(saved) {
     layout();
   }
 
+  // In the garage the gas trigger revs the engine, and so does holding the button on it.
+  function revByPad() {
+    const on = controller.gas > 0 || (controller.pressing && ui.chosen === byId('bay-rev'));
+    if (on !== revs.byPad) { revs.byPad = on; bay.press(on); }
+  }
+
   function apply(name, value) {
     stale = true;
     if (name === 'car') changing = changeCar(value);
@@ -164,7 +191,7 @@ async function start(saved) {
     else if (name === 'kit' || name in choices.tune) { fit(); if (mode !== 'garage') toGrid(); }
     else if (name === 'units') { view.setFaces(value); dials.resize(value); }
     else if (name === 'gears') { car.automatic = value === 'automatic'; if (car.automatic && car.gear === 0) car.shift(1); ui.setGears(value); }
-    else if (name === 'steering') { ui.setSteering(value); layout(); }
+    else if (name === 'steering') { ui.setSteering(value); input.release(); input.stick = value === 'gamepad'; layout(); }
     else if (name === 'aids') car.aids = value === 'on';
     else if (name === 'sound') sound.on = value === 'on';
     else if (name === 'lights') { view.lightsOn = value === 'on'; for (const box of document.querySelectorAll('input[name=lights]')) box.checked = box.value === value; }
@@ -196,7 +223,7 @@ async function start(saved) {
     if (speed < K.from || now - lastKnock < K.gap) return;
     lastKnock = now;
     const force = clamp((speed - K.from) / (K.full - K.from), K.faintest, 1);
-    sound.knock(force, sharp); camera.jolt(force * GAME.camera.knockShake);
+    sound.knock(force, sharp); camera.jolt(force * GAME.camera.knockShake); controller.rumble(force);
   }
 
   function drive(gap) {
@@ -256,7 +283,8 @@ async function start(saved) {
     const gap = Math.min((time - last) / 1000, S.longestFrame);
     last = time;
     if (gap <= 0 || document.hidden || mode === 'loading' || mode === 'lost') return;
-    if (mode === 'garage') idle(gap);
+    controller.poll(gap, mode === 'drive');
+    if (mode === 'garage') { revByPad(); idle(gap); }
     const still = mode === 'menu' || ((mode === 'start' || mode === 'settings' || (mode === 'garage' && !revs.left)) && calm.matches);
     if (still && !stale) return;
     stale = false;

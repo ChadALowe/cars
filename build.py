@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 GAME = ROOT / "game"
 SCRIPTS = ("config.js", "maths.js", "tuning.js", "look.js", "sky.js", "inflate.js", "model.js", "track.js", "land.js", "shapes.js", "ground.js", "plants.js",
            "village.js", "roadside.js", "car.js", "world.js", "dials.js", "carview.js", "room.js", "figures.js", "effects.js", "camera.js",
-           "sound.js", "input.js", "laps.js", "choices.js", "ui.js", "garage.js", "main.js")
+           "sound.js", "input.js", "controller.js", "laps.js", "choices.js", "ui.js", "garage.js", "main.js")
 
 if sys.byteorder != "little":
     sys.exit("build.py writes the model in the machine's byte order, which has to be little-endian")

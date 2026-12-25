@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Golf, CR-X, Supra, Integra and Countach drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="claude:search" content="Driving game with five cars modelled in Blender from scale drawings: a Volkswagen Golf GTI (Mk2), a street-tuned Honda CR-X, a twin-turbo Toyota Supra (A80), a Honda Integra Type R (DC5) and a V12 Lamborghini Countach (LP5000 QV). Tune them in a garage with body kits, wings, wide arches, exhausts, wheels, springs, engines and paints that change how each car drives and sounds. Drive a 4 km loop of country road with a touch steering wheel and pedals on a phone, or the keyboard on a computer, with lap times.">
-<meta name="description" content="Tune a Golf GTI, a Honda CR-X, a Toyota Supra, a Honda Integra Type R or a Lamborghini Countach in the garage, from body kits to turbos, and drive it round a country road on a phone or a computer.">
+<meta name="claude:search" content="Driving game with five cars modelled in Blender from scale drawings: a Volkswagen Golf GTI (Mk2), a street-tuned Honda CR-X, a twin-turbo Toyota Supra (A80), a Honda Integra Type R (DC5) and a V12 Lamborghini Countach (LP5000 QV). Tune them in a garage with body kits, wings, wide arches, exhausts, wheels, springs, engines and paints that change how each car drives and sounds. Drive a 4 km loop of country road with a touch wheel or gamepad on a phone, a keyboard on a computer, or a game controller, with lap times.">
+<meta name="description" content="Tune a Golf GTI, a Honda CR-X, a Toyota Supra, a Honda Integra Type R or a Lamborghini Countach in the garage, from body kits to turbos, and drive it round a country road on a phone or a computer, with touch, keys or a controller.">
 <meta name="theme-color" content="#0c0d0f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c0d0f'/%3E%3Crect x='3' y='8' width='26' height='16' rx='2' fill='none' stroke='%23d3121c' stroke-width='2'/%3E%3Ccircle cx='9' cy='16' r='4' fill='%23f3f2ed'/%3E%3Ccircle cx='23' cy='16' r='4' fill='%23f3f2ed'/%3E%3C/svg%3E">
 <!--STYLE-->
@@ -73,7 +73,7 @@
   </div>
 
   <div id="touch" hidden>
-    <div id="steer" role="group" aria-label="Steering wheel, slide sideways">
+    <div id="steer" role="group" aria-label="Steering, slide sideways">
       <svg id="wheel" viewBox="0 0 200 200" aria-hidden="true">
         <circle cx="100" cy="100" r="86" class="rim"/>
         <circle cx="100" cy="100" r="96" class="light"/>
@@ -94,6 +94,10 @@
         <path class="mark" d="M95 5h10v17H95z"/>
         <path class="horn" d="M84 99h5l12-8v20l-12-8h-5zM107 94c4 4 4 10 0 14M112 89c7 7 7 17 0 24"/>
       </svg>
+      <div id="stick" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="left"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg><svg viewBox="0 0 24 24" class="right"><path d="M9 4.5 16.5 12 9 19.5"/></svg>
+        <div id="knob"></div>
+      </div>
     </div>
     <div id="arrows">
       <button id="touch-left" tabindex="-1" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button>
@@ -103,7 +107,8 @@
       <div class="over">
         <button data-press="shiftDown" data-early class="shift" tabindex="-1" aria-label="Lower gear">&minus;</button>
         <button data-press="shiftUp" data-early class="shift" tabindex="-1" aria-label="Higher gear">+</button>
-        <button id="touch-hand" tabindex="-1">Handbrake</button>
+        <button id="touch-horn" tabindex="-1" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L14 5.5v13L7.5 14.5H4ZM17 9c1.6 1.8 1.6 4.2 0 6M19.6 6.8c2.9 3.2 2.9 7.2 0 10.4"/></svg></button>
+        <button id="touch-hand" tabindex="-1" aria-label="Handbrake"><span>Handbrake</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.6"/><path d="M10.5 15.4V8.8h2.1a1.95 1.95 0 0 1 0 3.9h-2.1M4.1 5.4a10.4 10.4 0 0 0 0 13.2M19.9 5.4a10.4 10.4 0 0 1 0 13.2"/></svg></button>
       </div>
       <div class="pedals">
         <button id="touch-brake" class="pedal" tabindex="-1"><span>Brake</span></button>
@@ -120,12 +125,13 @@
         <button id="restart" class="plain">Start again</button>
         <button id="change" class="plain">Change car</button>
         <button id="to-garage" class="plain">Garage</button>
-        <button id="fullscreen" class="plain">Full screen</button>
+        <button id="fullscreen" class="plain" data-by-hand>Full screen</button>
       </div>
       <div class="options">
-        <fieldset class="touch-only"><legend>Steer with</legend>
+        <fieldset class="touch-only three"><legend>Steer with</legend>
           <label><input type="radio" name="steering" value="wheel"><span>Wheel</span></label>
-          <label><input type="radio" name="steering" value="arrows"><span>Arrows</span></label></fieldset>
+          <label><input type="radio" name="steering" value="arrows"><span>Arrows</span></label>
+          <label><input type="radio" name="steering" value="gamepad"><span>Gamepad</span></label></fieldset>
         <fieldset><legend>Gears</legend>
           <label><input type="radio" name="gears" value="automatic"><span>Automatic</span></label>
           <label><input type="radio" name="gears" value="manual"><span>Manual</span></label></fieldset>
@@ -147,7 +153,7 @@
         <li>Slide your left thumb sideways to steer. It works from wherever you put it down.</li>
         <li>Roll your right thumb between gas and brake.</li>
         <li>To reverse, stop and keep holding the brake.</li>
-        <li>Drag the picture to look around. Tap the middle of the wheel for the horn.</li>
+        <li>Drag the picture to look around.<span class="wheel-only"> Tap the middle of the wheel for the horn.</span></li>
       </ul>
       <dl class="keys-only">
         <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dt><dd>Gas, brake and steer. Stop and keep braking to reverse</dd></div>
@@ -158,11 +164,22 @@
         <div><dt><kbd>H</kbd><kbd>L</kbd></dt><dd>Horn and headlights</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
       </dl>
+      <dl class="pad-only">
+        <div><dt><b>Left stick</b></dt><dd>Steer, or use left and right on the cross</dd></div>
+        <div><dt><b>RT</b><b>LT</b></dt><dd>Gas and brake. Stop and keep braking to reverse</dd></div>
+        <div><dt><b>A</b></dt><dd>Handbrake</dd></div>
+        <div><dt><b>LB</b><b>RB</b></dt><dd>Lower and higher gear, with manual gears</dd></div>
+        <div><dt><b>Y</b><b>Right stick</b></dt><dd>Change view and look around</dd></div>
+        <div><dt><b>View</b></dt><dd>Back on the road (Share or Create on a PlayStation pad)</dd></div>
+        <div><dt><b>Cross</b></dt><dd>Up for the headlights, down for the horn</dd></div>
+        <div><dt><b>Menu</b></dt><dd>Pause (Options on a PlayStation pad)</dd></div>
+      </dl>
       <p id="car-tip"></p>
     </div>
   </section>
 
-  <p id="help-touch" hidden>Slide your left thumb to steer. To reverse, stop and keep holding the brake.</p>
+  <p id="help-touch" hidden>Slide your left thumb to steer. To reverse, stop and keep holding the brake. Pause for other controls.</p>
+  <p id="help-pad" hidden>Steer with the left stick, RT is gas and LT the brake. A is the handbrake, Y changes the view.</p>
   <p id="help-keys" hidden>Drive with the arrow keys or W A S D. Space is the handbrake, C changes the view, Esc pauses.</p>
 </main>
 <!--SETTINGS-->
